@@ -1,5 +1,5 @@
 import { grainColors, grains } from '../projects/ridge';
-import { flowPoint, liquidField } from '../motion/liquid';
+import { ParticleFlow } from '../motion/particle-flow';
 import { currentPointer } from '../motion/pointer';
 import { createParticleSurface } from './particle-surface';
 
@@ -42,6 +42,8 @@ export function createRibbonFlight(source: FieldBox) {
   const span = Math.min(1, width / 890);
   const motes = grains.filter((_, index) => index % 14 === 0);
   const flightGrains = [...grains, ...motes];
+  const physics = new ParticleFlow(flightGrains.length);
+  physics.resize(width, height, Math.min(200, width * 0.24));
   const dots = new Float32Array(flightGrains.length * 8);
   const ice = [0.41, 0.79, 0.99];
   const violet = [0.68, 0.64, 0.96];
@@ -54,7 +56,7 @@ export function createRibbonFlight(source: FieldBox) {
     const dust = index >= grains.length;
     const layer = random < 0.24 ? -1 : random > 0.76 ? 1 : 0;
     return {
-      grain, random, offset, across, dust, layer,
+      index, grain, random, offset, across, dust, layer,
       red: red / 255, green: green / 255, blue: blue / 255,
       tint: dust && random > 0.89 ? pearl : layer > 0 ? violet : ice,
       phase: grain.x * 8.9 + grain.y * 5.5 + random * 2.1,
@@ -67,11 +69,10 @@ export function createRibbonFlight(source: FieldBox) {
   function draw(progress: number, destination: FieldBox = source) {
     const endScale = fieldScale(destination.width);
     const pulse = Math.sin(Math.PI * progress);
-    const pointer = currentPointer();
-    const liquid = pointer && liquidField(pointer, Math.min(200, width * 0.24), performance.now() / 1000, pulse);
+    physics.advance(performance.now(), currentPointer(), pulse);
     const moved = { x: 0, y: 0, glow: 0 };
     for (const point of points) {
-      const { grain, random, phase, across, offset, dust, layer, tint } = point;
+      const { index, grain, random, phase, across, offset, dust, layer, tint } = point;
       const delay = random * 0.11 + (across + 0.51) * 0.082;
       const depart = ease((progress - delay) / (0.58 - delay));
       const arrival = ribbonHandoff + (1 - random) * 0.11;
@@ -88,15 +89,11 @@ export function createRibbonFlight(source: FieldBox) {
         pulse * (12 + 38 * random) * span * Math.sin(flow) * spread;
       const passingX = point.startX + (ribbonX - point.startX) * depart;
       const passingY = point.startY + (ribbonY - point.startY) * depart;
-      let x = passingX + (destination.x + destination.width * grain.x - passingX) * settle;
-      let y = passingY + (destination.y + destination.height * grain.y - passingY) * settle;
-      if (liquid) {
-        flowPoint(liquid, x, y, grain.blur, moved);
-        x = moved.x;
-        y = moved.y;
-      }
-      dots[offset] = x;
-      dots[offset + 1] = y;
+      const x = passingX + (destination.x + destination.width * grain.x - passingX) * settle;
+      const y = passingY + (destination.y + destination.height * grain.y - passingY) * settle;
+      physics.move(index, x, y, grain.blur, moved, pulse);
+      dots[offset] = moved.x;
+      dots[offset + 1] = moved.y;
       const tone = pulse * (dust ? 0.80 : layer ? 0.41 : 0.12);
       dots[offset + 2] = dust ? 0.8 + random * 2.4 : 2 * grain.radius * (startScale + (endScale - startScale) * settle + pulse * 0.2);
       dots[offset + 3] = dust ? 0.62 + 0.24 * random : grain.blur;

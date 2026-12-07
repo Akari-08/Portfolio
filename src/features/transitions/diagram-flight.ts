@@ -1,4 +1,4 @@
-import { flowPoint, liquidField } from '../motion/liquid';
+import { ParticleFlow } from '../motion/particle-flow';
 import { currentPointer } from '../motion/pointer';
 import { diagrams, type DiagramSubject } from '../projects/diagram-shapes';
 import { diagramScale, projectDot } from '../projects/diagram-paint';
@@ -22,6 +22,8 @@ export function createDiagramFlight(slug: DiagramSubject, source: DOMRect) {
   if (!context) return;
   context.scale(ratio, ratio);
   const { accent, dots } = diagrams[slug];
+  const physics = new ParticleFlow(dots.length);
+  physics.resize(width, height, Math.min(145, width * 0.26));
   const initial = diagramScale(source.width, source.height);
   const zoom = Math.min(width * 0.30, height * 0.51);
   const sourceX = source.x + source.width / 2;
@@ -32,10 +34,10 @@ export function createDiagramFlight(slug: DiagramSubject, source: DOMRect) {
   function draw(progress: number, destination = source) {
     if (!context) return;
     context.clearRect(0, 0, width, height);
-    const seconds = performance.now() / 1000;
+    const now = performance.now();
+    const seconds = now / 1000;
     const wave = Math.sin(progress * Math.PI);
-    const pointer = currentPointer();
-    const liquid = pointer && liquidField(pointer, Math.min(145, width * 0.26), seconds, wave);
+    physics.advance(now, currentPointer(), wave);
     const moved = { x: 0, y: 0, glow: 0 };
 
     const stage = (phase: number, lag: number) => {
@@ -77,15 +79,11 @@ export function createDiagramFlight(slug: DiagramSubject, source: DOMRect) {
         const trailY = wake.y + (pose.x * wake.sin + pose.y * wake.cos) * wake.size;
         context.fillRect(trailX - radius, trailY - radius, radius * 1.55, radius * 1.55);
       }
-      let x = position.x + px * position.size;
-      let y = position.y + py * position.size;
-      if (liquid) {
-        flowPoint(liquid, x, y, 0.5 + dot.z, moved);
-        x = moved.x;
-        y = moved.y;
-      }
+      const x = position.x + px * position.size;
+      const y = position.y + py * position.size;
+      physics.move(index, x, y, 0.5 + dot.z, moved, wave);
       context.globalAlpha = Math.min(1, pose.light * (1.16 + moved.glow * 0.67));
-      context.fillRect(x - radius / 2, y - radius / 2, radius, radius);
+      context.fillRect(moved.x - radius / 2, moved.y - radius / 2, radius, radius);
     }
     context.globalAlpha = 1;
   }

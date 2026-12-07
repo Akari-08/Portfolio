@@ -1,4 +1,4 @@
-import { flowPoint, liquidField } from '../motion/liquid';
+import type { ParticleFlow } from '../motion/particle-flow';
 import type { PointerField } from '../motion/pointer';
 import { diagrams, type DiagramDot, type DiagramSubject } from './diagram-shapes';
 
@@ -103,26 +103,24 @@ export function projectDot(project: DiagramSubject, dot: DiagramDot, time: numbe
   };
 }
 
-export function paintDiagram(context: CanvasRenderingContext2D, project: DiagramSubject, width: number, height: number, time: number, view?: DiagramView) {
+export function paintDiagram(
+  context: CanvasRenderingContext2D, project: DiagramSubject, width: number, height: number,
+  time: number, now: number, physics: ParticleFlow, view?: DiagramView,
+) {
   context.clearRect(0, 0, width, height);
   const scale = diagramScale(width, height);
   const { accent, dots } = diagrams[project];
-  const pointer = view?.pointer;
-  const liquid = pointer && liquidField(pointer, Math.max(40, Math.min(104, height * 0.67)), time, 0.88);
+  physics.advance(now, view?.pointer, 0.85);
   const moved = { x: 0, y: 0, glow: 0 };
   context.fillStyle = accent;
-  for (const dot of dots) {
+  for (const [index, dot] of dots.entries()) {
     const pose = projectDot(project, dot, time, view);
-    let x = width / 2 + pose.x * scale;
-    let y = height / 2 + pose.y * scale;
-    if (liquid) {
-      flowPoint(liquid, x, y, 0.5 + dot.z, moved);
-      x = moved.x;
-      y = moved.y;
-    }
+    const x = width / 2 + pose.x * scale;
+    const y = height / 2 + pose.y * scale;
+    physics.move(index, x, y, 0.5 + dot.z, moved);
     const side = pose.size * Math.max(0.82, Math.min(scale / 43, 2.2)) * (1 + moved.glow * 0.32);
     context.globalAlpha = Math.min(1, pose.light * (1.16 + moved.glow * 0.68));
-    context.fillRect(x - side / 2, y - side / 2, side, side);
+    context.fillRect(moved.x - side / 2, moved.y - side / 2, side, side);
   }
   context.globalAlpha = 1;
 }

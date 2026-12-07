@@ -1,4 +1,4 @@
-import { flowPoint, liquidField } from '../motion/liquid';
+import { ParticleFlow } from '../motion/particle-flow';
 import type { PointerField } from '../motion/pointer';
 
 export interface Grain {
@@ -77,7 +77,7 @@ export function createRidgePainter(canvas: HTMLCanvasElement) {
   let width = 0;
   let height = 0;
   let scale = 1;
-  let reach = 1;
+  const physics = new ParticleFlow(grains.length);
   const colors = grainColors.map(([r, g, b]) => `rgb(${r} ${g} ${b})`);
   const halo = document.createElement('canvas');
   halo.width = halo.height = 48;
@@ -99,26 +99,20 @@ export function createRidgePainter(canvas: HTMLCanvasElement) {
     canvas.height = Math.round(height * ratio);
     context?.setTransform(ratio, 0, 0, ratio, 0, 0);
     scale = Math.max(0.66, Math.min(width / 680, 1.5));
-    reach = ridgeRadius(width, height);
+    physics.resize(width, height, ridgeRadius(width, height));
   }
 
-  function draw(pointer?: PointerField, time = performance.now() / 1000) {
-    if (!context || !width || !height) return;
+  function draw(pointer?: PointerField, time = performance.now()) {
+    if (!context || !width || !height) return false;
     context.clearRect(0, 0, width, height);
-    const liquid = pointer && liquidField(pointer, reach, time);
+    const moving = physics.advance(time, pointer);
     const flow = { x: 0, y: 0, glow: 0 };
-    const tiltX = pointer ? (0.5 - Math.max(0, Math.min(1, pointer.x / width))) * 13 * pointer.strength : 0;
-    const tiltY = pointer ? (0.5 - Math.max(0, Math.min(1, pointer.y / height))) * 9 * pointer.strength : 0;
     let lastHue = -1;
 
-    for (const grain of grains) {
-      let x = grain.x * width + tiltX * (0.55 + grain.blur);
-      let y = grain.y * height + tiltY * (0.55 + grain.blur);
-      if (liquid) {
-        flowPoint(liquid, x, y, grain.blur, flow);
-        x = flow.x;
-        y = flow.y;
-      }
+    for (let index = 0; index < grains.length; index++) {
+      const grain = grains[index];
+      physics.move(index, grain.x * width, grain.y * height, grain.blur, flow);
+      const { x, y } = flow;
       const radius = grain.radius * scale * (1 + flow.glow * 0.42);
       context.globalAlpha = Math.min(1, grain.opacity * (1 + flow.glow * 1.24));
       if (grain.blur > 0.15 && brush) {
@@ -132,7 +126,8 @@ export function createRidgePainter(canvas: HTMLCanvasElement) {
       }
     }
     context.globalAlpha = 1;
+    return moving;
   }
 
-  return { resize, draw };
+  return { resize, draw, reset: () => physics.reset(), get moving() { return physics.moving; } };
 }

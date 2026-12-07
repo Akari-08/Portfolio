@@ -23,11 +23,9 @@ const { live = false } = Astro.props;
   }
 
   .live-ridge { opacity: 0; }
-  .live-ridge[data-live] { opacity: 1; transition: opacity 280ms ease; }
-  portfolio-ridge:has(.live-ridge[data-live]) [data-ridge-still] { opacity: 0; transition: opacity 280ms ease; }
-  @media (prefers-reduced-motion: reduce) {
-    portfolio-ridge .live-ridge[data-live] { opacity: 0; }
-    portfolio-ridge:has(.live-ridge[data-live]) [data-ridge-still] { opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) {
+    .live-ridge[data-live] { opacity: 1; transition: opacity 280ms ease; }
+    portfolio-ridge:has(.live-ridge[data-live]) [data-ridge-still] { opacity: 0; transition: opacity 280ms ease; }
   }
 </style>
 
@@ -51,16 +49,20 @@ const { live = false } = Astro.props;
       let visible = false;
       let loadingLive = false;
       let field: PointerField | undefined;
-      let reacting = false;
       let lastDraw = -Infinity;
 
       const draw = (now: number) => {
         this.#frame = 0;
-        if (!field || !visible || live?.hasAttribute('data-live')) return;
+        if (!visible || live?.hasAttribute('data-live')) return;
+        if (reducedMotion.matches) {
+          painter.reset();
+          painter.draw();
+          return;
+        }
         if (now - lastDraw >= 27) {
-          painter.draw(field, now / 1000);
+          const moving = painter.draw(field, now);
           lastDraw = now;
-          reacting = true;
+          if (!moving) return;
         }
         this.#frame = requestAnimationFrame(draw);
       };
@@ -68,11 +70,8 @@ const { live = false } = Astro.props;
       const readPointer = (pointer: PointerField | undefined) => {
         field = visible && !this.closest('[data-dragging]') ?
           localPointer(pointer, this.getBoundingClientRect(), 80) : undefined;
-        if (field) {
-          if (!this.#frame && !live?.hasAttribute('data-live')) this.#frame = requestAnimationFrame(draw);
-        } else if (reacting) {
-          painter.draw();
-          reacting = false;
+        if (visible && (field || painter.moving) && !this.#frame && !live?.hasAttribute('data-live')) {
+          this.#frame = requestAnimationFrame(draw);
         }
       };
 
@@ -80,7 +79,6 @@ const { live = false } = Astro.props;
         const bounds = this.getBoundingClientRect();
         painter.resize(bounds.width, bounds.height);
         painter.draw(field);
-        reacting = Boolean(field);
       };
       const openLive = () => {
         if (!live || !visible || loadingLive || reducedMotion.matches) return;
@@ -100,7 +98,10 @@ const { live = false } = Astro.props;
       });
       this.#visibility.observe(this);
       watchMedia(reducedMotion, () => {
-        if (reducedMotion.matches) painter.draw();
+        if (reducedMotion.matches) {
+          painter.reset();
+          painter.draw();
+        }
         openLive();
       }, lifetime.signal);
     }

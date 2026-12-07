@@ -38,6 +38,7 @@ const { shape, prominent = false } = Astro.props;
 </style>
 
 <script>
+  import { ParticleFlow } from '../motion/particle-flow';
   import { currentPointer, localPointer, observePointer, reducedMotion, watchMedia, type PointerField } from '../motion/pointer';
   import { diagrams, type DiagramSubject } from './diagram-shapes';
   import { paintDiagram, type DiagramView } from './diagram-paint';
@@ -54,6 +55,7 @@ const { shape, prominent = false } = Astro.props;
       const context = canvas?.getContext('2d');
       if (!canvas || !context || !diagrams[project]) return;
 
+      const physics = new ParticleFlow(diagrams[project].dots.length);
       const lifetime = new AbortController();
       this.#lifetime = lifetime;
       const surface = this.closest('[data-project-row], [data-project-hero], [data-motion-card], [data-motion-hero]') ?? this;
@@ -73,16 +75,22 @@ const { shape, prominent = false } = Astro.props;
         const x = Math.max(0, Math.min(1, influence.x / rect.width)) - 0.5;
         const y = Math.max(0, Math.min(1, influence.y / rect.height)) - 0.5;
         view = {
-          yaw: x * 0.62 * influence.strength,
-          pitch: y * 0.38 * influence.strength,
+          yaw: x * 0.34 * influence.strength,
+          pitch: y * 0.22 * influence.strength,
           pointer: localPointer(pointer, this.getBoundingClientRect(), 50),
         };
       };
 
       const paint = (now: number) => {
-        if (width && height) paintDiagram(context, project, width, height, reducedMotion.matches ? 0.68 : now / 1000, view);
+        if (!width || !height) return;
+        const quiet = reducedMotion.matches;
+        paintDiagram(context, project, width, height, quiet ? 0.68 : now / 1000, now, physics, quiet ? undefined : view);
       };
       const tick = (now: number) => {
+        if (reducedMotion.matches) {
+          update();
+          return;
+        }
         if (now - lastDraw >= interval) {
           paint(now);
           lastDraw = now;
@@ -91,6 +99,7 @@ const { shape, prominent = false } = Astro.props;
       };
       const update = () => {
         cancelAnimationFrame(this.#frame);
+        if (reducedMotion.matches) physics.reset();
         paint(performance.now());
         if (visible && !reducedMotion.matches) this.#frame = requestAnimationFrame(tick);
       };
@@ -102,6 +111,7 @@ const { shape, prominent = false } = Astro.props;
         canvas.width = Math.round(width * ratio);
         canvas.height = Math.round(height * ratio);
         context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        physics.resize(width, height, Math.max(40, Math.min(104, height * 0.67)));
         paint(performance.now());
       };
 

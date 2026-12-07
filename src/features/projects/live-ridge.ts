@@ -1,8 +1,9 @@
 import {
-  BufferGeometry, Float32BufferAttribute, OrthographicCamera, Points, Scene, ShaderMaterial, Vector2, Vector4, WebGLRenderer,
+  BufferAttribute, BufferGeometry, DynamicDrawUsage, Float32BufferAttribute,
+  OrthographicCamera, Points, Scene, ShaderMaterial, WebGLRenderer,
 } from 'three';
 import { reducedMotion, watchMedia, type PointerField } from '../motion/pointer';
-import { liquidField, liquidVertex } from '../motion/liquid';
+import { ParticleFlow } from '../motion/particle-flow';
 import { grainColors, grains, ridgeRadius } from './ridge';
 
 export function createLiveRidge(
@@ -23,43 +24,29 @@ export function createLiveRidge(
   geometry.setAttribute('position', new Float32BufferAttribute(grains.flatMap(({ x, y }) => [2 * x - 1, 1 - 2 * y, 0]), 3));
   geometry.setAttribute('tint', new Float32BufferAttribute(grains.flatMap(({ hue }) => grainColors[hue].map((value) => value / 255)), 3));
   geometry.setAttribute('grain', new Float32BufferAttribute(grains.flatMap(({ radius, opacity, blur }) => [radius, opacity, blur]), 3));
+  const displacements = new Float32Array(grains.length * 3);
+  const motion = new BufferAttribute(displacements, 3).setUsage(DynamicDrawUsage);
+  geometry.setAttribute('motion', motion);
+  const physics = new ParticleFlow(grains.length);
 
   const material = new ShaderMaterial({
     transparent: true,
     depthTest: false,
     depthWrite: false,
     uniforms: {
-      elapsed: { value: 0 },
       sizeScale: { value: 1 },
-      viewport: { value: new Vector2(1, 1) },
-      liquidCenters: { value: new Vector4() },
-      liquidDirection: { value: new Vector4() },
-      liquidGeometry: { value: new Vector2(1, 0) },
     },
     vertexShader: `
       attribute vec3 tint;
       attribute vec3 grain;
+      attribute vec3 motion;
       varying vec3 ink;
       varying vec2 style;
-      uniform float elapsed;
       uniform float sizeScale;
-      uniform vec2 viewport;
-      ${liquidVertex}
 
       void main() {
-        vec3 drift = position;
-        drift.y += sin(position.x * 5.0 - elapsed * 0.65) * 0.0055;
-        drift.x += sin(position.y * 9.0 + elapsed * 0.55) * 0.002;
-        float push = 0.0;
-        if (liquidDirection.w > 0.001) {
-          vec2 pixel = (drift.xy * vec2(0.5, -0.5) + 0.5) * viewport;
-          vec2 tilt = (0.5 - clamp(liquidCenters.xy / viewport, 0.0, 1.0)) * vec2(13.0, 9.0);
-          pixel += tilt * (0.55 + grain.z) * liquidDirection.w;
-          vec3 moved = liquidPoint(pixel, grain.z);
-          push = moved.z;
-          drift.xy = (moved.xy / viewport - 0.5) * vec2(2.0, -2.0);
-        }
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(drift, 1.0);
+        float push = motion.z;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position + vec3(motion.xy, 0.0), 1.0);
         gl_PointSize = max(1.0, grain.x * sizeScale * (1.0 + push * 0.42));
         ink = mix(tint, vec3(0.73, 1.0, 0.92), push * 0.28);
         style = vec2(min(1.0, grain.y * (1.0 + push * 1.24)), grain.z);
@@ -80,38 +67,56 @@ export function createLiveRidge(
   field.frustumCulled = false;
   scene.add(field);
 
-  let reach = 1;
+  let width = 1;
+  let height = 1;
+  let displaced = false;
   const resize = () => {
-    const { clientWidth: width, clientHeight: height } = container;
+    width = Math.max(1, container.clientWidth);
+    height = Math.max(1, container.clientHeight);
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     material.uniforms.sizeScale.value = 2 * ratio * Math.max(0.66, Math.min(width / 680, 1.5));
-    material.uniforms.viewport.value.set(Math.max(1, width), Math.max(1, height));
-    reach = ridgeRadius(width, height);
+    physics.resize(width, height, ridgeRadius(width, height));
+    displacements.fill(0);
+    motion.needsUpdate = true;
+    displaced = false;
+    renderer.render(scene, camera);
   };
 
   resize();
-  renderer.render(scene, camera);
   const observer = new ResizeObserver(resize);
   observer.observe(container);
-  const started = performance.now();
   let visible = true;
+  const sample = { x: 0, y: 0, glow: 0 };
   const paint = (time: number) => {
-    const input = pointer();
-    if (input) {
-      const liquid = liquidField(input, reach, time / 1000);
-      material.uniforms.liquidCenters.value.set(liquid.x, liquid.y, liquid.tailX, liquid.tailY);
-      material.uniforms.liquidDirection.value.set(liquid.axisX, liquid.axisY, liquid.speed, liquid.strength);
-      material.uniforms.liquidGeometry.value.set(liquid.radius, liquid.phase % (Math.PI * 2 * 100));
-    } else {
-      material.uniforms.liquidDirection.value.w = 0;
+    if (reducedMotion.matches) {
+      update();
+      return;
     }
-    material.uniforms.elapsed.value = (time - started) / 1000;
+    const moving = physics.advance(time, pointer());
+    if (!moving && !displaced) return;
+    if (moving) {
+      for (let index = 0; index < grains.length; index++) {
+        const grain = grains[index];
+        const x = grain.x * width;
+        const y = grain.y * height;
+        physics.move(index, x, y, grain.blur, sample);
+        const offset = index * 3;
+        displacements[offset] = (sample.x - x) * 2 / width;
+        displacements[offset + 1] = (y - sample.y) * 2 / height;
+        displacements[offset + 2] = sample.glow;
+      }
+    } else {
+      displacements.fill(0);
+    }
+    displaced = moving;
+    motion.needsUpdate = true;
     renderer.render(scene, camera);
   };
   const update = () => {
     const available = !reducedMotion.matches && !context.isContextLost();
+    if (reducedMotion.matches) physics.reset();
     canvas.toggleAttribute('data-live', available);
     renderer.setAnimationLoop(available && visible && !document.hidden ? paint : null);
   };
