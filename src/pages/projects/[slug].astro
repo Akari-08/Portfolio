@@ -11,7 +11,7 @@ const { project } = Astro.props;
 ---
 
 <SectionLayout title={project.name} theme="projects" project={project.slug} back={{ href: '/projects/', label: 'Projects' }} description={project.summary}>
-  <DotDiagram slot="art" project={project.slug} prominent />
+  <DotDiagram slot="art" shape={project.slug} prominent />
   <p class="section-eyebrow" slot="eyebrow">{project.field} · {project.result}</p>
   <div class="content-stack">
     <p class="lead">{project.summary}</p>

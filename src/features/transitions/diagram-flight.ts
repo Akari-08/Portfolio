@@ -1,6 +1,6 @@
-import type { ProjectSlug } from '../../content/portfolio';
-import { currentPointer, pressure } from '../motion/pointer';
-import { diagrams } from '../projects/diagram-shapes';
+import { flowPoint, liquidField } from '../motion/liquid';
+import { currentPointer } from '../motion/pointer';
+import { diagrams, type DiagramSubject } from '../projects/diagram-shapes';
 import { diagramScale, projectDot } from '../projects/diagram-paint';
 
 export const diagramHandoff = 0.59;
@@ -10,7 +10,7 @@ function smooth(value: number) {
   return amount * amount * (3 - 2 * amount);
 }
 
-export function createDiagramFlight(slug: ProjectSlug, source: DOMRect) {
+export function createDiagramFlight(slug: DiagramSubject, source: DOMRect) {
   const canvas = document.createElement('canvas');
   const width = innerWidth;
   const height = innerHeight;
@@ -35,7 +35,8 @@ export function createDiagramFlight(slug: ProjectSlug, source: DOMRect) {
     const seconds = performance.now() / 1000;
     const wave = Math.sin(progress * Math.PI);
     const pointer = currentPointer();
-    const reach = Math.min(145, width * 0.26) ** 2;
+    const liquid = pointer && liquidField(pointer, Math.min(145, width * 0.26), seconds, wave);
+    const moved = { x: 0, y: 0, glow: 0 };
 
     const stage = (phase: number, lag: number) => {
       const lift = smooth((phase - lag) / (0.59 - lag));
@@ -78,15 +79,12 @@ export function createDiagramFlight(slug: ProjectSlug, source: DOMRect) {
       }
       let x = position.x + px * position.size;
       let y = position.y + py * position.size;
-      let push = 0;
-      if (pointer) {
-        const dx = x - pointer.x;
-        const dy = y - pointer.y;
-        push = pressure(dx, dy, reach, pointer.strength) * wave;
-        x += (dx * 0.35 - dy * 0.11) * push;
-        y += (dy * 0.35 + dx * 0.11) * push;
+      if (liquid) {
+        flowPoint(liquid, x, y, 0.5 + dot.z, moved);
+        x = moved.x;
+        y = moved.y;
       }
-      context.globalAlpha = Math.min(1, pose.light * (1.16 + push * 0.67));
+      context.globalAlpha = Math.min(1, pose.light * (1.16 + moved.glow * 0.67));
       context.fillRect(x - radius / 2, y - radius / 2, radius, radius);
     }
     context.globalAlpha = 1;

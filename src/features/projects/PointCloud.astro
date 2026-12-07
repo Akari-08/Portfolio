@@ -39,6 +39,7 @@ const { live = false } = Astro.props;
     #resize?: ResizeObserver;
     #visibility?: IntersectionObserver;
     #lifetime?: AbortController;
+    #frame = 0;
 
     connectedCallback() {
       const still = this.querySelector<HTMLCanvasElement>('[data-ridge-still]');
@@ -53,14 +54,25 @@ const { live = false } = Astro.props;
       let reacting = false;
       let lastDraw = -Infinity;
 
+      const draw = (now: number) => {
+        this.#frame = 0;
+        if (!field || !visible || live?.hasAttribute('data-live')) return;
+        if (now - lastDraw >= 27) {
+          painter.draw(field, now / 1000);
+          lastDraw = now;
+          reacting = true;
+        }
+        this.#frame = requestAnimationFrame(draw);
+      };
+
       const readPointer = (pointer: PointerField | undefined) => {
         field = visible && !this.closest('[data-dragging]') ?
           localPointer(pointer, this.getBoundingClientRect(), 80) : undefined;
-        const now = performance.now();
-        if (!live?.hasAttribute('data-live') && ((field && now - lastDraw >= 21) || (!field && reacting))) {
-          painter.draw(field);
-          lastDraw = now;
-          reacting = Boolean(field);
+        if (field) {
+          if (!this.#frame && !live?.hasAttribute('data-live')) this.#frame = requestAnimationFrame(draw);
+        } else if (reacting) {
+          painter.draw();
+          reacting = false;
         }
       };
 
@@ -97,6 +109,8 @@ const { live = false } = Astro.props;
       this.#resize?.disconnect();
       this.#visibility?.disconnect();
       this.#lifetime?.abort();
+      cancelAnimationFrame(this.#frame);
+      this.#frame = 0;
     }
   }
 

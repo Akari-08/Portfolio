@@ -3,13 +3,14 @@ export interface PointerField {
   y: number;
   trailX: number;
   trailY: number;
+  heading: number;
   strength: number;
 }
 
 export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = matchMedia('(any-pointer: fine) and (any-hover: hover)');
 const listeners = new Set<(pointer: PointerField | undefined) => void>();
-const field: PointerField = { x: 0, y: 0, trailX: 0, trailY: 0, strength: 0 };
+const field: PointerField = { x: 0, y: 0, trailX: 0, trailY: 0, heading: -0.28, strength: 0 };
 let target: { x: number; y: number } | undefined;
 let scheduled = 0;
 let lastFrame = 0;
@@ -30,6 +31,12 @@ function update(now: number) {
   }
   field.trailX += (field.x - field.trailX) * trail;
   field.trailY += (field.y - field.trailY) * trail;
+  const dx = field.x - field.trailX;
+  const dy = field.y - field.trailY;
+  if (dx * dx + dy * dy > 0.85) {
+    const turn = Math.atan2(dy, dx) - field.heading;
+    field.heading += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt / 49));
+  }
   field.strength += ((target ? 1 : 0) - field.strength) * follow;
 
   if (field.strength < 0.012) field.strength = 0;
@@ -109,6 +116,7 @@ export function localPointer(pointer: PointerField | undefined, bounds: DOMRectR
     x, y,
     trailX: pointer.trailX - bounds.left,
     trailY: pointer.trailY - bounds.top,
+    heading: pointer.heading,
     strength: (1 - outside / reach) ** 2 * pointer.strength,
   };
 }

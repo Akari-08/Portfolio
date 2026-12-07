@@ -1,5 +1,7 @@
 import type { ProjectSlug } from '../../content/portfolio';
 
+export type DiagramSubject = ProjectSlug | 'award-medal';
+
 type XYZ = readonly [number, number, number?];
 export interface DiagramDot {
   x: number;
@@ -57,7 +59,41 @@ function makeShape(accent: string, compose: (plot: {
   return { accent, dots };
 }
 
-export const diagrams: Record<ProjectSlug, DiagramShape> = {
+export const diagrams: Record<DiagramSubject, DiagramShape> = {
+  'award-medal': makeShape('#f4c787', ({ point, ring, trace }) => {
+    const center = -0.26;
+    const face = 0.49;
+
+    for (let row = 0; row < 17; row++) {
+      const y = 0.08 + row * 0.044;
+      for (let column = 0; column < 13; column++) {
+        const x = (column - 6) * 0.048;
+        const notch = 0.56 + Math.abs(x) * 0.85;
+        if (y <= notch && Math.hypot(x, y - center) >= face - 0.02 && (column + row) % 5 !== 2) {
+          point(x, y, -0.10, 0, column % 5 === 0 ? 0.63 : 0.40);
+        }
+      }
+    }
+    trace([[-0.29, 0.15], [-0.29, 0.81], [0, 0.56], [0.29, 0.81], [0.29, 0.15]], 0, 0.88);
+
+    ring(0, center, face, face, 0.10, 1, 1);
+    ring(0, center, 0.43, 0.43, 0.13, 1, 0.85);
+    ring(0, center, 0.35, 0.35, 0.14, 1, 0.66);
+    for (let row = 0; row < 5; row++) ring(0, center, 0.13 + 0.049 * row, 0.13 + 0.049 * row, 0.12, 1, 0.32);
+    const star: XYZ[] = [];
+    for (let tip = 0; tip <= 10; tip++) {
+      const angle = tip * Math.PI / 5 - Math.PI / 2;
+      const radius = tip % 2 ? 0.104 : 0.25;
+      star.push([Math.cos(angle) * radius, center + Math.sin(angle) * radius, 0.22]);
+      if (tip % 2 === 0 && tip < 10) {
+        trace([[0, center, 0.22], [Math.cos(angle) * radius * 0.86, center + Math.sin(angle) * radius * 0.86, 0.22]], 2, 0.92);
+      }
+    }
+    trace(star, 2, 1);
+    trace([[0.65, -0.47], [0.65, -0.30]], 2, 0.78);
+    trace([[0.57, -0.385], [0.73, -0.385]], 2, 0.78);
+  }),
+
   mantaview: makeShape('#75e6d4', ({ point, trace }) => {
     for (const side of [-1, 1]) {
       for (let column = 0; column <= 35; column++) {

@@ -1,5 +1,6 @@
 import { grainColors, grains } from '../projects/ridge';
-import { currentPointer, pressure } from '../motion/pointer';
+import { flowPoint, liquidField } from '../motion/liquid';
+import { currentPointer } from '../motion/pointer';
 import { createParticleSurface } from './particle-surface';
 
 interface FieldBox { x: number; y: number; width: number; height: number }
@@ -67,7 +68,8 @@ export function createRibbonFlight(source: FieldBox) {
     const endScale = fieldScale(destination.width);
     const pulse = Math.sin(Math.PI * progress);
     const pointer = currentPointer();
-    const reach = Math.min(200, width * 0.24) ** 2;
+    const liquid = pointer && liquidField(pointer, Math.min(200, width * 0.24), performance.now() / 1000, pulse);
+    const moved = { x: 0, y: 0, glow: 0 };
     for (const point of points) {
       const { grain, random, phase, across, offset, dust, layer, tint } = point;
       const delay = random * 0.11 + (across + 0.51) * 0.082;
@@ -88,13 +90,10 @@ export function createRibbonFlight(source: FieldBox) {
       const passingY = point.startY + (ribbonY - point.startY) * depart;
       let x = passingX + (destination.x + destination.width * grain.x - passingX) * settle;
       let y = passingY + (destination.y + destination.height * grain.y - passingY) * settle;
-      let push = 0;
-      if (pointer) {
-        const dx = x - pointer.x;
-        const dy = y - pointer.y;
-        push = pressure(dx, dy, reach, pointer.strength) * pulse;
-        x += (dx * 0.34 - dy * 0.17) * push;
-        y += (dy * 0.30 + dx * 0.17 - 12) * push;
+      if (liquid) {
+        flowPoint(liquid, x, y, grain.blur, moved);
+        x = moved.x;
+        y = moved.y;
       }
       dots[offset] = x;
       dots[offset + 1] = y;
@@ -106,7 +105,7 @@ export function createRibbonFlight(source: FieldBox) {
       dots[offset + 6] = point.blue + (tint[2] - point.blue) * tone;
       const edge = dust ? depart * (1 - settle) * pulse : point.inside ? 1 : depart * (1 - settle);
       const brilliance = dust ? 0.26 + 0.62 * random : grain.opacity;
-      dots[offset + 7] = Math.min(1, brilliance * edge * (1 + pulse * (0.25 + random * 0.65) + push * 0.65));
+      dots[offset + 7] = Math.min(1, brilliance * edge * (1 + pulse * (0.25 + random * 0.65) + moved.glow * 0.65));
     }
     paint(dots);
   }

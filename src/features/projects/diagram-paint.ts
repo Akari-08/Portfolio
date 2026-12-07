@@ -1,6 +1,6 @@
-import type { ProjectSlug } from '../../content/portfolio';
-import { pressure, type PointerField } from '../motion/pointer';
-import { diagrams, type DiagramDot } from './diagram-shapes';
+import { flowPoint, liquidField } from '../motion/liquid';
+import type { PointerField } from '../motion/pointer';
+import { diagrams, type DiagramDot, type DiagramSubject } from './diagram-shapes';
 
 export interface DiagramView {
   yaw: number;
@@ -12,7 +12,7 @@ export function diagramScale(width: number, height: number) {
   return Math.min(width * 0.43, height * 0.54);
 }
 
-export function projectDot(project: ProjectSlug, dot: DiagramDot, time: number, view?: DiagramView) {
+export function projectDot(project: DiagramSubject, dot: DiagramDot, time: number, view?: DiagramView) {
   let { x, y, z } = dot;
   let light = dot.light;
   const part = dot.group;
@@ -20,6 +20,14 @@ export function projectDot(project: ProjectSlug, dot: DiagramDot, time: number, 
   let tilt = 0.24;
 
   switch (project) {
+    case 'award-medal': {
+      const bank = 0.21 + Math.sin(time * 0.8) * 0.055;
+      const oldX = x;
+      x = oldX * Math.cos(bank) - y * Math.sin(bank);
+      y = oldX * Math.sin(bank) + y * Math.cos(bank);
+      if (part) light *= 0.92 + 0.15 * Math.sin(x * 4 - y * 3 - time * 2.2);
+      break;
+    }
     case 'mantaview': {
       const beat = time * 3.4 - Math.abs(x) * 2.5 - y * 2;
       if (part === 1) {
@@ -95,29 +103,25 @@ export function projectDot(project: ProjectSlug, dot: DiagramDot, time: number, 
   };
 }
 
-export function paintDiagram(context: CanvasRenderingContext2D, project: ProjectSlug, width: number, height: number, time: number, view?: DiagramView) {
+export function paintDiagram(context: CanvasRenderingContext2D, project: DiagramSubject, width: number, height: number, time: number, view?: DiagramView) {
   context.clearRect(0, 0, width, height);
   const scale = diagramScale(width, height);
   const { accent, dots } = diagrams[project];
   const pointer = view?.pointer;
-  const radiusSquared = Math.max(40, Math.min(104, height * 0.62)) ** 2;
-  const wakeX = pointer ? Math.max(-34, Math.min(34, pointer.x - pointer.trailX)) : 0;
-  const wakeY = pointer ? Math.max(-34, Math.min(34, pointer.y - pointer.trailY)) : 0;
+  const liquid = pointer && liquidField(pointer, Math.max(40, Math.min(104, height * 0.67)), time, 0.88);
+  const moved = { x: 0, y: 0, glow: 0 };
   context.fillStyle = accent;
   for (const dot of dots) {
     const pose = projectDot(project, dot, time, view);
     let x = width / 2 + pose.x * scale;
     let y = height / 2 + pose.y * scale;
-    let push = 0;
-    if (pointer) {
-      const dx = x - pointer.x;
-      const dy = y - pointer.y;
-      push = pressure(dx, dy, radiusSquared, pointer.strength);
-      x += (dx * 0.32 - dy * 0.12 + wakeX * 0.23) * push;
-      y += (dy * 0.32 + dx * 0.12 + wakeY * 0.23) * push;
+    if (liquid) {
+      flowPoint(liquid, x, y, 0.5 + dot.z, moved);
+      x = moved.x;
+      y = moved.y;
     }
-    const side = pose.size * Math.max(0.82, Math.min(scale / 43, 2.2)) * (1 + push * 0.32);
-    context.globalAlpha = Math.min(1, pose.light * (1.16 + push * 0.68));
+    const side = pose.size * Math.max(0.82, Math.min(scale / 43, 2.2)) * (1 + moved.glow * 0.32);
+    context.globalAlpha = Math.min(1, pose.light * (1.16 + moved.glow * 0.68));
     context.fillRect(x - side / 2, y - side / 2, side, side);
   }
   context.globalAlpha = 1;

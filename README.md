@@ -1,10 +1,10 @@
 # Ahmad Abrar’s portfolio
 
-An Astro portfolio with five movable cards and a web résumé. About turns the speech dots into a constellation, Experience loops the rays into place, and Projects opens through layered particle ribbons. Each project has a moving diagram that carries through to its detail page.
+An Astro portfolio with five movable cards and a web résumé. About opens a working notebook, Experience circles its rays back into place, and Projects opens through layered particle ribbons. Each project has a moving diagram that carries through to its detail page.
 
 Drag a card anywhere in the visible workspace with a mouse, or use its grip on touch. A focused grip also accepts arrow keys to move the card and Escape to reset it.
 
-With a mouse or hovering pen, the board grid ripples, artwork leans toward the pointer, and project particles scatter locally. The pointer effects settle when you leave and follow the browser’s reduced-motion preference.
+With a mouse or hovering pen, the board grid ripples and the particles in Projects and the Awards medal flow through a moving wake. The pointer effects settle when you leave and follow the browser’s reduced-motion preference.
 
 ## Local development
 

@@ -1,4 +1,7 @@
 ---
+import AboutNotebook from './AboutNotebook.astro';
+import DotDiagram from '../projects/DotDiagram.astro';
+
 interface Props {
   kind: 'about' | 'experience' | 'awards' | 'contact';
   hero?: boolean;
@@ -8,19 +11,17 @@ const { kind, hero = false } = Astro.props;
 ---
 
 <span class:list={['tile-art', `art--${kind}`]} data-tile-art aria-hidden="true">
-  {kind === 'about' && hero && (
-    <span class="about-map">
-      <span class="about-map-line"></span><span class="about-map-line"></span>
-      <i class="about-node"></i><i class="about-node"></i><i class="about-node"></i>
-    </span>
-  )}
+  {kind === 'about' && hero && <AboutNotebook />}
   {kind === 'about' && !hero && (
-    <span class="bubble-stage">
-      <span class="bubble bubble--echo"></span>
-      <span class="bubble bubble--voice"><i></i><i></i><i></i></span>
-      <span class="bubble-spark bubble-spark--top"></span>
-      <span class="bubble-spark bubble-spark--side"></span>
-    </span>
+    <>
+      <span class="bubble-stage">
+        <span class="bubble bubble--echo"></span>
+        <span class="bubble bubble--voice"><i></i><i></i><i></i></span>
+        <span class="bubble-spark bubble-spark--top"></span>
+        <span class="bubble-spark bubble-spark--side"></span>
+      </span>
+      <template data-about-notebook><AboutNotebook /></template>
+    </>
   )}
   {kind === 'experience' && (
     <span class="track-stage">
@@ -30,13 +31,7 @@ const { kind, hero = false } = Astro.props;
       ))}
     </span>
   )}
-  {kind === 'awards' && (
-    <span class="medal-stage">
-      <span class="medal-ribbon"></span>
-      <span class="medal-face"><span class="medal-rim"></span><i></i></span>
-      <span class="medal-spark"></span>
-    </span>
-  )}
+  {kind === 'awards' && <DotDiagram shape="award-medal" />}
   {kind === 'contact' && (
     <span class="mail-stage">
       <span class="mail-envelope">

@@ -78,10 +78,11 @@ function createFlight(kind: Kind, reverse: boolean, source: HTMLElement, project
   overlay.append(panel);
   const flight: Flight = { kind, reverse, source, projectSlug, overlay, panel, tone, veil };
 
-  if (kind === 'project-detail' && projectSlug) {
-    const shape = source.querySelector<HTMLElement>('[data-project-shape]');
+  const diagramSubject = kind === 'awards' ? 'award-medal' : projectSlug;
+  if (diagramSubject) {
+    const shape = source.querySelector<HTMLElement>('[data-diagram]');
     if (!shape) return;
-    flight.diagram = createDiagramFlight(projectSlug, shape.getBoundingClientRect());
+    flight.diagram = createDiagramFlight(diagramSubject, shape.getBoundingClientRect());
     if (!flight.diagram) return;
     overlay.style.setProperty('--flight-accent', flight.diagram.accent);
     overlay.append(flight.diagram.canvas);
@@ -96,12 +97,19 @@ function createFlight(kind: Kind, reverse: boolean, source: HTMLElement, project
     if (!artwork) return;
     const art = element('flight-art');
     art.append(artwork.cloneNode(true));
+    if (kind === 'about' && !reverse) {
+      const reference = source.querySelector<HTMLTemplateElement>('template[data-about-notebook]');
+      if (reference) {
+        art.querySelector('.tile-art')?.append(reference.content.cloneNode(true));
+        gsap.set(art.querySelector('.about-notebook'), { opacity: 0 });
+      }
+    }
     overlay.append(art);
     flight.art = art;
     flight.artBox = artwork.getBoundingClientRect();
     gsap.set(art, { ...box(flight.artBox), opacity: getComputedStyle(artwork).opacity });
-    if (kind === 'experience' || kind === 'about') {
-      flight.rays = createRayFlight(source, kind);
+    if (kind === 'experience') {
+      flight.rays = createRayFlight(source);
       if (flight.rays) overlay.append(flight.rays.canvas);
     }
   }
@@ -132,27 +140,33 @@ function animateArt(timeline: gsap.core.Timeline, flight: Flight, art: HTMLDivEl
   const center = camera(bounds, scale);
 
   if (flight.kind === 'about') {
+    const notebook = art.querySelector<HTMLElement>('.about-notebook');
+    const cover = notebook?.querySelector<HTMLElement>('.notebook-cover');
+    if (!notebook || !cover) return;
+
+    timeline.to(art, { ...center, opacity: 1, duration: 0.55, ease: 'power3.inOut' }, 0);
+    if (flight.reverse) {
+      timeline.to(cover, { rotationY: 0, duration: 0.58, ease: 'sine.inOut' }, 0.16);
+      return;
+    }
+
     const bubble = art.querySelector('.bubble--voice');
     const echo = art.querySelector('.bubble--echo');
-    if (bubble && echo) {
-      timeline
-        .to(echo, { xPercent: 34, yPercent: 19, rotation: 16, duration: 0.45, ease: 'sine.inOut' }, 0.02)
-        .to(bubble, { xPercent: -18, yPercent: -18, rotation: -13, duration: 0.42, ease: 'sine.inOut' }, 0.02);
-    }
-    timeline.to(art, { opacity: 0, duration: 0.38, ease: 'sine.inOut' }, 0.12);
+    const rules = notebook.querySelectorAll('.notebook-rules i, .notebook-drawing i');
+    timeline
+      .set(cover, { rotationY: 0 }, 0)
+      .set(rules, { scaleX: 0 }, 0)
+      .to(bubble, { xPercent: -14, yPercent: -10, rotation: -14, duration: 0.41, ease: 'sine.inOut' }, 0)
+      .to(echo, { xPercent: 21, yPercent: 14, rotation: 16, duration: 0.41, ease: 'sine.inOut' }, 0)
+      .to(art.querySelector('.bubble-stage'), { opacity: 0, duration: 0.31, ease: 'sine.inOut' }, 0.12)
+      .to(notebook, { opacity: 1, rotation: -2, duration: 0.42, ease: 'sine.inOut' }, 0.18)
+      .to(cover, { rotationY: -150, duration: 0.63, ease: 'sine.inOut' }, 0.34)
+      .to(rules, { scaleX: 1, duration: 0.23, stagger: 0.025, ease: 'power2.out' }, 0.61);
     return;
   }
 
   if (flight.kind === 'experience') {
     timeline.to(art, { opacity: 0, duration: 0.31, ease: 'sine.inOut' }, 0.08);
-    return;
-  }
-
-  if (flight.kind === 'awards') {
-    timeline
-      .to(art, { ...camera(bounds, scale * 2.2), opacity: 0.12, duration: 0.76, ease: 'power3.inOut' }, 0)
-      .to(art.querySelector('.medal-stage'), { rotation: -12, duration: 0.74, ease: 'sine.inOut' }, 0)
-      .to(art.querySelector('.medal-ribbon'), { rotation: 8, transformOrigin: 'center top', duration: 0.65, ease: 'sine.inOut' }, 0.06);
     return;
   }
 
@@ -293,7 +307,7 @@ document.addEventListener('astro:after-swap', () => {
   flight.timeline = timeline;
   flight.deadline = window.setTimeout(() => finish(flight), 1100);
   if (diagram) {
-    const shape = destination.querySelector<HTMLElement>('[data-project-shape]');
+    const shape = destination.querySelector<HTMLElement>('[data-diagram]');
     const landing = (shape ?? destination).getBoundingClientRect();
     const state = { progress: diagramHandoff };
     timeline
@@ -313,9 +327,9 @@ document.addEventListener('astro:after-swap', () => {
     return;
   }
 
-  if (rays && (kind === 'experience' || kind === 'about')) {
+  if (rays) {
     const state = { progress: rayHandoff };
-    const landing = traceAnchors(destination, kind);
+    const landing = traceAnchors(destination);
     timeline.to(state, { progress: 1, duration: 0.46, ease: 'none', onUpdate: () => rays.draw(state.progress, landing) }, 0);
   } else if (art && reverse) {
     const landing = destination.querySelector<HTMLElement>('[data-tile-art]');

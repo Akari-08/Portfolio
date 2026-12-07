@@ -1,4 +1,5 @@
-import { pressure, type PointerField } from '../motion/pointer';
+import { flowPoint, liquidField } from '../motion/liquid';
+import type { PointerField } from '../motion/pointer';
 
 export interface Grain {
   x: number;
@@ -76,7 +77,7 @@ export function createRidgePainter(canvas: HTMLCanvasElement) {
   let width = 0;
   let height = 0;
   let scale = 1;
-  let radiusSquared = 1;
+  let reach = 1;
   const colors = grainColors.map(([r, g, b]) => `rgb(${r} ${g} ${b})`);
   const halo = document.createElement('canvas');
   halo.width = halo.height = 48;
@@ -98,14 +99,14 @@ export function createRidgePainter(canvas: HTMLCanvasElement) {
     canvas.height = Math.round(height * ratio);
     context?.setTransform(ratio, 0, 0, ratio, 0, 0);
     scale = Math.max(0.66, Math.min(width / 680, 1.5));
-    radiusSquared = ridgeRadius(width, height) ** 2;
+    reach = ridgeRadius(width, height);
   }
 
-  function draw(pointer?: PointerField) {
+  function draw(pointer?: PointerField, time = performance.now() / 1000) {
     if (!context || !width || !height) return;
     context.clearRect(0, 0, width, height);
-    const sweepX = pointer ? Math.max(-52, Math.min(52, pointer.x - pointer.trailX)) : 0;
-    const sweepY = pointer ? Math.max(-52, Math.min(52, pointer.y - pointer.trailY)) : 0;
+    const liquid = pointer && liquidField(pointer, reach, time);
+    const flow = { x: 0, y: 0, glow: 0 };
     const tiltX = pointer ? (0.5 - Math.max(0, Math.min(1, pointer.x / width))) * 13 * pointer.strength : 0;
     const tiltY = pointer ? (0.5 - Math.max(0, Math.min(1, pointer.y / height))) * 9 * pointer.strength : 0;
     let lastHue = -1;
@@ -113,17 +114,13 @@ export function createRidgePainter(canvas: HTMLCanvasElement) {
     for (const grain of grains) {
       let x = grain.x * width + tiltX * (0.55 + grain.blur);
       let y = grain.y * height + tiltY * (0.55 + grain.blur);
-      let push = 0;
-      if (pointer) {
-        const dx = x - pointer.x;
-        const dy = y - pointer.y;
-        push = pressure(dx, dy, radiusSquared, pointer.strength);
-        const wake = pressure(x - pointer.trailX, y - pointer.trailY, radiusSquared * 1.45, pointer.strength);
-        x += (dx * 0.40 - dy * 0.17 + sweepX * 0.42) * push + sweepX * wake * 0.14;
-        y += (dy * 0.31 + dx * 0.16 + sweepY * 0.42 - 14) * push + sweepY * wake * 0.14;
+      if (liquid) {
+        flowPoint(liquid, x, y, grain.blur, flow);
+        x = flow.x;
+        y = flow.y;
       }
-      const radius = grain.radius * scale * (1 + push * 0.33);
-      context.globalAlpha = Math.min(1, grain.opacity * (1 + push * 1.08));
+      const radius = grain.radius * scale * (1 + flow.glow * 0.42);
+      context.globalAlpha = Math.min(1, grain.opacity * (1 + flow.glow * 1.24));
       if (grain.blur > 0.15 && brush) {
         context.drawImage(halo, x - radius, y - radius, 2 * radius, 2 * radius);
       } else {

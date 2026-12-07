@@ -133,6 +133,7 @@
   .section-content { padding-bottom: 60px; }
   .section-hero[data-projects-hero] { min-height: 285px; }
   .section-hero > .tile-art { opacity: 0.41; right: -6%; }
+  .section-hero > .art--about { opacity: 0.29; right: -10%; }
   .project-row { grid-template-columns: minmax(0, 1fr) clamp(72px, 25vw, 155px) auto; gap: 6px; }
   .project-row strong { font-size: clamp(1.02rem, 4vw, 1.38rem); line-height: 1.15; }
   .project-row small { font-size: 0.77rem; }

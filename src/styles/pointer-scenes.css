@@ -66,20 +66,9 @@
   rotate: calc(var(--pointer-dx) * 7deg);
 }
 
-[data-motion-card] .medal-face::after {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  opacity: calc(var(--pointer-light) * 0.7);
-  background: radial-gradient(ellipse 75% 70% at var(--pointer-x) var(--pointer-y), #fff0b94a, transparent 79%);
-  pointer-events: none;
-  content: '';
-}
-
 @media (prefers-reduced-motion: reduce) {
   [data-motion-card]::before,
-  [data-pointer-surface]::before,
-  [data-motion-card] .medal-face::after { opacity: 0; }
+  [data-pointer-surface]::before { opacity: 0; }
   [data-motion-card] > .tile-art,
   [data-pointer-surface="hero"] > .tile-art { transform: none; }
   [data-motion-card] .bubble--echo,
