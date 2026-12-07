@@ -1,11 +1,18 @@
 import type { ProjectSlug } from '../../content/portfolio';
+import { pressure, type PointerField } from '../motion/pointer';
 import { diagrams, type DiagramDot } from './diagram-shapes';
+
+export interface DiagramView {
+  yaw: number;
+  pitch: number;
+  pointer?: PointerField;
+}
 
 export function diagramScale(width: number, height: number) {
   return Math.min(width * 0.43, height * 0.54);
 }
 
-export function projectDot(project: ProjectSlug, dot: DiagramDot, time: number) {
+export function projectDot(project: ProjectSlug, dot: DiagramDot, time: number, view?: DiagramView) {
   let { x, y, z } = dot;
   let light = dot.light;
   const part = dot.group;
@@ -75,6 +82,8 @@ export function projectDot(project: ProjectSlug, dot: DiagramDot, time: number) 
       break;
   }
 
+  yaw += view?.yaw ?? 0;
+  tilt += view?.pitch ?? 0;
   const cosine = Math.cos(yaw);
   const sine = Math.sin(yaw);
   const depth = z * cosine - x * sine;
@@ -86,16 +95,30 @@ export function projectDot(project: ProjectSlug, dot: DiagramDot, time: number) 
   };
 }
 
-export function paintDiagram(context: CanvasRenderingContext2D, project: ProjectSlug, width: number, height: number, time: number) {
+export function paintDiagram(context: CanvasRenderingContext2D, project: ProjectSlug, width: number, height: number, time: number, view?: DiagramView) {
   context.clearRect(0, 0, width, height);
   const scale = diagramScale(width, height);
   const { accent, dots } = diagrams[project];
+  const pointer = view?.pointer;
+  const radiusSquared = Math.max(40, Math.min(104, height * 0.62)) ** 2;
+  const wakeX = pointer ? Math.max(-34, Math.min(34, pointer.x - pointer.trailX)) : 0;
+  const wakeY = pointer ? Math.max(-34, Math.min(34, pointer.y - pointer.trailY)) : 0;
   context.fillStyle = accent;
   for (const dot of dots) {
-    const pose = projectDot(project, dot, time);
-    const side = pose.size * Math.max(0.82, Math.min(scale / 43, 2.2));
-    context.globalAlpha = Math.min(1, pose.light * 1.16);
-    context.fillRect(width / 2 + pose.x * scale - side / 2, height / 2 + pose.y * scale - side / 2, side, side);
+    const pose = projectDot(project, dot, time, view);
+    let x = width / 2 + pose.x * scale;
+    let y = height / 2 + pose.y * scale;
+    let push = 0;
+    if (pointer) {
+      const dx = x - pointer.x;
+      const dy = y - pointer.y;
+      push = pressure(dx, dy, radiusSquared, pointer.strength);
+      x += (dx * 0.32 - dy * 0.12 + wakeX * 0.23) * push;
+      y += (dy * 0.32 + dx * 0.12 + wakeY * 0.23) * push;
+    }
+    const side = pose.size * Math.max(0.82, Math.min(scale / 43, 2.2)) * (1 + push * 0.32);
+    context.globalAlpha = Math.min(1, pose.light * (1.16 + push * 0.68));
+    context.fillRect(x - side / 2, y - side / 2, side, side);
   }
   context.globalAlpha = 1;
 }

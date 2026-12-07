@@ -1,5 +1,6 @@
 ---
 import PointCloud from '../projects/PointCloud.astro';
+import BoardField from './BoardField.astro';
 import TileArtwork from './TileArtwork.astro';
 import { profile } from '../../content/portfolio';
 
@@ -13,6 +14,7 @@ const cards = [
 ---
 
 <main class="board-page">
+  <BoardField />
   <header class="board-header">
     <div>
       <h1>{profile.name}</h1>
@@ -44,6 +46,8 @@ const cards = [
 
 <style>
   .board-page {
+    position: relative;
+    isolation: isolate;
     min-height: 100svh;
     overflow: clip;
     padding: clamp(30px, 3.62vw, 66px) 0 clamp(40px, 7vw, 106px);
@@ -53,6 +57,14 @@ const cards = [
       radial-gradient(ellipse at 51% 40%, #121315 35%, #151619 100%);
     background-size: clamp(24px, 2.18vw, 36px) clamp(24px, 2.18vw, 36px), cover;
     background-position: 8px 6px, center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .board-page[data-grid-ready] {
+      background-image: radial-gradient(ellipse at 51% 40%, #121315 35%, #151619 100%);
+      background-size: cover;
+      background-position: center;
+    }
   }
 
   .board-header {

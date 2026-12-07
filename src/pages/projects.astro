@@ -10,7 +10,7 @@ import { projects } from '../content/portfolio';
   <ul class="project-list">
     {projects.map((project) => (
       <li>
-        <a class="project-row" href={`/projects/${project.slug}/`} data-project-row={project.slug}>
+        <a class="project-row" href={`/projects/${project.slug}/`} data-project-row={project.slug} data-pointer-surface="project">
           <span>
             <strong>{project.name}</strong>
             <small>{project.field} · {project.result}</small>

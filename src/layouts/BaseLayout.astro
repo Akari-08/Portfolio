@@ -3,6 +3,7 @@ import { ClientRouter } from 'astro:transitions';
 import '@fontsource-variable/manrope';
 import '../styles/global.css';
 import '../styles/tile-art.css';
+import '../styles/pointer-scenes.css';
 import { profile } from '../content/portfolio';
 
 interface Props {
@@ -27,6 +28,7 @@ const { title, description = 'Engineering, software, and selected work by Ahmad 
     <slot />
     <script>
       import '../features/transitions/tile-transition';
+      import '../features/motion/pointer-surfaces';
     </script>
   </body>
 </html>

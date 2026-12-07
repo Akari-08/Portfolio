@@ -4,6 +4,8 @@ An Astro portfolio with five movable cards and a web résumé. About turns the s
 
 Drag a card anywhere in the visible workspace with a mouse, or use its grip on touch. A focused grip also accepts arrow keys to move the card and Escape to reset it.
 
+With a mouse or hovering pen, the board grid ripples, artwork leans toward the pointer, and project particles scatter locally. The pointer effects settle when you leave and follow the browser’s reduced-motion preference.
+
 ## Local development
 
 Use Node.js 24 and npm. Project, experience, and contact data live in `src/content/portfolio.ts`. The source PDF stays local.

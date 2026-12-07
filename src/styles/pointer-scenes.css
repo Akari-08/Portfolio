@@ -1,0 +1,88 @@
+[data-motion-card],
+[data-pointer-surface] {
+  --pointer-x: 50%;
+  --pointer-y: 50%;
+  --pointer-dx: 0;
+  --pointer-dy: 0;
+  --pointer-light: 0;
+  --pointer-width: 245px;
+  --pointer-height: 155px;
+  --pointer-tint: var(--edge-active, var(--section-accent, #e6cbd5));
+}
+
+[data-pointer-surface]:not([data-pointer-surface="hero"]) {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-motion-card]::before,
+[data-pointer-surface]::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  opacity: var(--pointer-light);
+  background: radial-gradient(
+    ellipse var(--pointer-width) var(--pointer-height) at var(--pointer-x) var(--pointer-y),
+    color-mix(in srgb, var(--pointer-tint), transparent 75%),
+    color-mix(in srgb, var(--pointer-tint), transparent 93%) 52%,
+    transparent 100%
+  );
+  pointer-events: none;
+  content: '';
+}
+
+[data-pointer-surface="hero"]::before,
+[data-pointer-surface="form"]::before {
+  opacity: calc(var(--pointer-light) * 0.47);
+}
+
+[data-pointer-surface="hero"] { --pointer-width: 420px; --pointer-height: 255px; }
+
+[data-pointer-surface="award"] {
+  --pointer-tint: var(--medal-light, var(--section-accent));
+}
+[data-pointer-surface="award"]::before {
+  opacity: calc(var(--pointer-light) * 0.45);
+}
+
+[data-motion-card] > .tile-art,
+[data-pointer-surface="hero"] > .tile-art {
+  transform:
+    perspective(650px)
+    translate3d(calc(var(--pointer-dx) * 13px), calc(var(--pointer-dy) * 10px), 0)
+    rotateX(calc(var(--pointer-dy) * -7deg))
+    rotateY(calc(var(--pointer-dx) * 8deg));
+}
+
+[data-motion-card] .bubble--echo {
+  translate: calc(var(--pointer-dx) * -8px) calc(var(--pointer-dy) * -6px);
+}
+
+[data-motion-card] .track-line:nth-of-type(2) { translate: calc(var(--pointer-dx) * 5px) calc(var(--pointer-dy) * 4px); }
+[data-motion-card] .track-line:nth-of-type(4) { translate: calc(var(--pointer-dx) * -5px) calc(var(--pointer-dy) * -3px); }
+
+[data-motion-card] .mail-envelope {
+  rotate: calc(var(--pointer-dx) * 7deg);
+}
+
+[data-motion-card] .medal-face::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: calc(var(--pointer-light) * 0.7);
+  background: radial-gradient(ellipse 75% 70% at var(--pointer-x) var(--pointer-y), #fff0b94a, transparent 79%);
+  pointer-events: none;
+  content: '';
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-motion-card]::before,
+  [data-pointer-surface]::before,
+  [data-motion-card] .medal-face::after { opacity: 0; }
+  [data-motion-card] > .tile-art,
+  [data-pointer-surface="hero"] > .tile-art { transform: none; }
+  [data-motion-card] .bubble--echo,
+  [data-motion-card] .track-line:nth-of-type(n) { translate: none; }
+  [data-motion-card] .mail-envelope { rotate: none; }
+}

@@ -12,7 +12,7 @@ import { projectBySlug } from '../content/portfolio';
         <ul>
           {awards.map(({ name, year, result, detail, medal, project }) => {
             const entry = project && projectBySlug(project);
-            return <li data-medal={medal}>
+            return <li data-medal={medal} data-pointer-surface="award">
               <div class="award-heading">
                 <h3>{name}</h3>
                 {year && <span>{year}</span>}

@@ -25,10 +25,15 @@ const { live = false } = Astro.props;
   .live-ridge { opacity: 0; }
   .live-ridge[data-live] { opacity: 1; transition: opacity 280ms ease; }
   portfolio-ridge:has(.live-ridge[data-live]) [data-ridge-still] { opacity: 0; transition: opacity 280ms ease; }
+  @media (prefers-reduced-motion: reduce) {
+    portfolio-ridge .live-ridge[data-live] { opacity: 0; }
+    portfolio-ridge:has(.live-ridge[data-live]) [data-ridge-still] { opacity: 1; }
+  }
 </style>
 
 <script>
-  import { paintRidge } from './ridge';
+  import { currentPointer, localPointer, observePointer, reducedMotion, watchMedia, type PointerField } from '../motion/pointer';
+  import { createRidgePainter } from './ridge';
 
   class PortfolioRidge extends HTMLElement {
     #resize?: ResizeObserver;
@@ -37,33 +42,55 @@ const { live = false } = Astro.props;
 
     connectedCallback() {
       const still = this.querySelector<HTMLCanvasElement>('[data-ridge-still]');
-      if (!still) return;
-
-      const paint = () => {
-        const { clientWidth: width, clientHeight: height } = this;
-        if (width && height) paintRidge(still, width, height);
-      };
-      paint();
-      this.#resize = new ResizeObserver(paint);
-      this.#resize.observe(this);
-
+      const painter = still && createRidgePainter(still);
+      if (!painter) return;
       const live = this.querySelector<HTMLCanvasElement>('.live-ridge');
-      if (!live || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const lifetime = new AbortController();
       this.#lifetime = lifetime;
-      const motion = matchMedia('(prefers-reduced-motion: reduce)');
-      motion.addEventListener('change', (event) => {
-        if (event.matches) lifetime.abort();
-      }, { signal: lifetime.signal });
+      let visible = false;
+      let loadingLive = false;
+      let field: PointerField | undefined;
+      let reacting = false;
+      let lastDraw = -Infinity;
 
-      this.#visibility = new IntersectionObserver(([entry], observer) => {
-        if (!entry.isIntersecting) return;
-        observer.disconnect();
+      const readPointer = (pointer: PointerField | undefined) => {
+        field = visible && !this.closest('[data-dragging]') ?
+          localPointer(pointer, this.getBoundingClientRect(), 80) : undefined;
+        const now = performance.now();
+        if (!live?.hasAttribute('data-live') && ((field && now - lastDraw >= 21) || (!field && reacting))) {
+          painter.draw(field);
+          lastDraw = now;
+          reacting = Boolean(field);
+        }
+      };
+
+      const resize = () => {
+        const bounds = this.getBoundingClientRect();
+        painter.resize(bounds.width, bounds.height);
+        painter.draw(field);
+        reacting = Boolean(field);
+      };
+      const openLive = () => {
+        if (!live || !visible || loadingLive || reducedMotion.matches) return;
+        loadingLive = true;
         void import('./live-ridge')
-          .then(({ createLiveRidge }) => createLiveRidge(live, this, lifetime.signal))
-          .catch(() => { /* The painted ridge remains visible when WebGL is unavailable. */ });
+          .then(({ createLiveRidge }) => createLiveRidge(live, this, lifetime.signal, () => field))
+          .catch(() => { /* The canvas rendition handles the same input when WebGL is unavailable. */ });
+      };
+      resize();
+      this.#resize = new ResizeObserver(resize);
+      this.#resize.observe(this);
+      observePointer(readPointer, lifetime.signal);
+      this.#visibility = new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        readPointer(currentPointer());
+        openLive();
       });
       this.#visibility.observe(this);
+      watchMedia(reducedMotion, () => {
+        if (reducedMotion.matches) painter.draw();
+        openLive();
+      }, lifetime.signal);
     }
 
     disconnectedCallback() {

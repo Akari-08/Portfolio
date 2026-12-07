@@ -1,3 +1,5 @@
+import { pressure, type PointerField } from '../motion/pointer';
+
 export interface Grain {
   x: number;
   y: number;
@@ -63,36 +65,77 @@ function makeGrains() {
 
 export const grains = makeGrains();
 
-export function paintRidge(canvas: HTMLCanvasElement, width: number, height: number) {
-  const ratio = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.round(width * ratio);
-  canvas.height = Math.round(height * ratio);
+export function ridgeRadius(width: number, height: number) {
+  return Math.max(78, Math.min(166, Math.min(width, height) * 0.37));
+}
+
+export function createRidgePainter(canvas: HTMLCanvasElement) {
   const context = canvas.getContext('2d');
   if (!context) return;
-  context.scale(ratio, ratio);
-  const scale = Math.max(0.66, Math.min(width / 680, 1.5));
+
+  let width = 0;
+  let height = 0;
+  let scale = 1;
+  let radiusSquared = 1;
   const colors = grainColors.map(([r, g, b]) => `rgb(${r} ${g} ${b})`);
   const halo = document.createElement('canvas');
-  halo.width = halo.height = 64;
-  const haloContext = halo.getContext('2d');
-  if (haloContext) {
-    const haloGradient = haloContext.createRadialGradient(32, 32, 1, 32, 32, 32);
-    haloGradient.addColorStop(0, '#54e6b9');
-    haloGradient.addColorStop(0.45, '#41cfa5aa');
-    haloGradient.addColorStop(1, '#41cfa500');
-    haloContext.fillStyle = haloGradient;
-    haloContext.fillRect(0, 0, 64, 64);
+  halo.width = halo.height = 48;
+  const brush = halo.getContext('2d');
+  if (brush) {
+    const gradient = brush.createRadialGradient(24, 24, 1, 24, 24, 24);
+    gradient.addColorStop(0, '#54e6b9');
+    gradient.addColorStop(0.45, '#41cfa5aa');
+    gradient.addColorStop(1, '#41cfa500');
+    brush.fillStyle = gradient;
+    brush.fillRect(0, 0, 48, 48);
   }
-  for (const grain of grains) {
-    const x = grain.x * width;
-    const y = grain.y * height;
-    const radius = grain.radius * scale;
-    context.globalAlpha = grain.opacity;
-    if (grain.blur > 0.15 && haloContext) {
-      context.drawImage(halo, x - radius, y - radius, 2 * radius, 2 * radius);
-    } else {
-      context.fillStyle = colors[grain.hue];
-      context.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+
+  function resize(nextWidth: number, nextHeight: number) {
+    const ratio = Math.min(window.devicePixelRatio || 1, 1.7);
+    width = nextWidth;
+    height = nextHeight;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    context?.setTransform(ratio, 0, 0, ratio, 0, 0);
+    scale = Math.max(0.66, Math.min(width / 680, 1.5));
+    radiusSquared = ridgeRadius(width, height) ** 2;
+  }
+
+  function draw(pointer?: PointerField) {
+    if (!context || !width || !height) return;
+    context.clearRect(0, 0, width, height);
+    const sweepX = pointer ? Math.max(-52, Math.min(52, pointer.x - pointer.trailX)) : 0;
+    const sweepY = pointer ? Math.max(-52, Math.min(52, pointer.y - pointer.trailY)) : 0;
+    const tiltX = pointer ? (0.5 - Math.max(0, Math.min(1, pointer.x / width))) * 13 * pointer.strength : 0;
+    const tiltY = pointer ? (0.5 - Math.max(0, Math.min(1, pointer.y / height))) * 9 * pointer.strength : 0;
+    let lastHue = -1;
+
+    for (const grain of grains) {
+      let x = grain.x * width + tiltX * (0.55 + grain.blur);
+      let y = grain.y * height + tiltY * (0.55 + grain.blur);
+      let push = 0;
+      if (pointer) {
+        const dx = x - pointer.x;
+        const dy = y - pointer.y;
+        push = pressure(dx, dy, radiusSquared, pointer.strength);
+        const wake = pressure(x - pointer.trailX, y - pointer.trailY, radiusSquared * 1.45, pointer.strength);
+        x += (dx * 0.40 - dy * 0.17 + sweepX * 0.42) * push + sweepX * wake * 0.14;
+        y += (dy * 0.31 + dx * 0.16 + sweepY * 0.42 - 14) * push + sweepY * wake * 0.14;
+      }
+      const radius = grain.radius * scale * (1 + push * 0.33);
+      context.globalAlpha = Math.min(1, grain.opacity * (1 + push * 1.08));
+      if (grain.blur > 0.15 && brush) {
+        context.drawImage(halo, x - radius, y - radius, 2 * radius, 2 * radius);
+      } else {
+        if (lastHue !== grain.hue) {
+          context.fillStyle = colors[grain.hue];
+          lastHue = grain.hue;
+        }
+        context.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+      }
     }
+    context.globalAlpha = 1;
   }
+
+  return { resize, draw };
 }

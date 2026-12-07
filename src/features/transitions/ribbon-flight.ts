@@ -1,4 +1,5 @@
 import { grainColors, grains } from '../projects/ridge';
+import { currentPointer, pressure } from '../motion/pointer';
 import { createParticleSurface } from './particle-surface';
 
 interface FieldBox { x: number; y: number; width: number; height: number }
@@ -65,6 +66,8 @@ export function createRibbonFlight(source: FieldBox) {
   function draw(progress: number, destination: FieldBox = source) {
     const endScale = fieldScale(destination.width);
     const pulse = Math.sin(Math.PI * progress);
+    const pointer = currentPointer();
+    const reach = Math.min(200, width * 0.24) ** 2;
     for (const point of points) {
       const { grain, random, phase, across, offset, dust, layer, tint } = point;
       const delay = random * 0.11 + (across + 0.51) * 0.082;
@@ -83,8 +86,18 @@ export function createRibbonFlight(source: FieldBox) {
         pulse * (12 + 38 * random) * span * Math.sin(flow) * spread;
       const passingX = point.startX + (ribbonX - point.startX) * depart;
       const passingY = point.startY + (ribbonY - point.startY) * depart;
-      dots[offset] = passingX + (destination.x + destination.width * grain.x - passingX) * settle;
-      dots[offset + 1] = passingY + (destination.y + destination.height * grain.y - passingY) * settle;
+      let x = passingX + (destination.x + destination.width * grain.x - passingX) * settle;
+      let y = passingY + (destination.y + destination.height * grain.y - passingY) * settle;
+      let push = 0;
+      if (pointer) {
+        const dx = x - pointer.x;
+        const dy = y - pointer.y;
+        push = pressure(dx, dy, reach, pointer.strength) * pulse;
+        x += (dx * 0.34 - dy * 0.17) * push;
+        y += (dy * 0.30 + dx * 0.17 - 12) * push;
+      }
+      dots[offset] = x;
+      dots[offset + 1] = y;
       const tone = pulse * (dust ? 0.80 : layer ? 0.41 : 0.12);
       dots[offset + 2] = dust ? 0.8 + random * 2.4 : 2 * grain.radius * (startScale + (endScale - startScale) * settle + pulse * 0.2);
       dots[offset + 3] = dust ? 0.62 + 0.24 * random : grain.blur;
@@ -93,7 +106,7 @@ export function createRibbonFlight(source: FieldBox) {
       dots[offset + 6] = point.blue + (tint[2] - point.blue) * tone;
       const edge = dust ? depart * (1 - settle) * pulse : point.inside ? 1 : depart * (1 - settle);
       const brilliance = dust ? 0.26 + 0.62 * random : grain.opacity;
-      dots[offset + 7] = Math.min(1, brilliance * edge * (1 + pulse * (0.25 + random * 0.65)));
+      dots[offset + 7] = Math.min(1, brilliance * edge * (1 + pulse * (0.25 + random * 0.65) + push * 0.65));
     }
     paint(dots);
   }

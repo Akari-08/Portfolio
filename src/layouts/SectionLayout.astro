@@ -19,7 +19,7 @@ const cardArtwork = theme === 'projects' || theme === 'resume' ? undefined : the
 
 <BaseLayout title={title} description={description}>
   <main class:list={['section-page', `section--${theme}`]}>
-    <header class="section-hero" data-projects-hero={projectsHero ? '' : undefined} data-motion-hero={projectsHero ? 'projects' : cardArtwork} data-project-hero={project}>
+    <header class="section-hero" data-pointer-surface="hero" data-projects-hero={projectsHero ? '' : undefined} data-motion-hero={projectsHero ? 'projects' : cardArtwork} data-project-hero={project}>
       <slot name="art" />
       {cardArtwork && <TileArtwork kind={cardArtwork} hero />}
       <div class="section-width section-hero-inner">
