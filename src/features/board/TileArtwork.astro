@@ -1,6 +1,6 @@
 ---
 interface Props {
-  kind: 'about' | 'experience' | 'contact';
+  kind: 'about' | 'experience' | 'awards' | 'contact';
 }
 
 const { kind } = Astro.props;
@@ -21,6 +21,13 @@ const { kind } = Astro.props;
       {Array.from({ length: 3 }, () => (
         <span class="track-line"><i></i></span>
       ))}
+    </span>
+  )}
+  {kind === 'awards' && (
+    <span class="medal-stage">
+      <span class="medal-ribbon"></span>
+      <span class="medal-face"><i></i></span>
+      <span class="medal-spark"></span>
     </span>
   )}
   {kind === 'contact' && (

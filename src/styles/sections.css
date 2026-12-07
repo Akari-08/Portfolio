@@ -7,6 +7,7 @@
 
 .section--projects { --section-accent: var(--teal); --section-tint: #03242a; }
 .section--experience { --section-accent: #f0a978; --section-tint: #24323e; }
+.section--awards { --section-accent: #f0cf9a; --section-tint: #49392e; }
 .section--contact, .section--resume { --section-accent: #edc1bc; --section-tint: #3d3037; }
 .section-width { width: min(88vw, 1120px); margin-inline: auto; }
 
@@ -38,9 +39,10 @@
   opacity: 0.72;
 }
 .section-hero > .art--experience { height: 66%; top: 16%; }
-.section-hero > .art--contact { width: clamp(155px, 21vw, 290px); }
-.section-hero > .art--contact .mail-flap { transform: translateZ(6px) rotateX(-171deg); }
-.section-hero > .art--contact .mail-letter { transform: translateY(-47%) translateZ(1px); }
+.section-hero > .art--awards { width: clamp(155px, 21vw, 280px); }
+.section-hero > .art--contact { top: 12%; height: 78%; width: clamp(155px, 21vw, 290px); }
+.section-hero > .art--contact .mail-flap { z-index: 1; transform: translateZ(-2px) rotateX(-171deg); }
+.section-hero > .art--contact .mail-letter { transform: translateY(-56%) translateZ(2px); }
 .section-hero > .art--contact .mail-seal { opacity: 0; }
 
 .section-hero-inner { position: relative; z-index: 1; padding: 34px 0 74px; }

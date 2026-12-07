@@ -2,7 +2,7 @@ export const profile = {
   name: 'Ahmad Abrar',
   subtitle: 'Engineering student · University of Alberta',
   location: 'Edmonton, Alberta',
-  email: 'ahmadabrar.dev@gmail.com',
+  email: 'aabrar1@ualberta.ca',
   linkedin: 'https://www.linkedin.com/in/ahmad-abrar-2917972b6/',
   github: 'https://github.com/Akari-08',
 };

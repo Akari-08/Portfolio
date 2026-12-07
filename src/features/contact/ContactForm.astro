@@ -1,0 +1,107 @@
+<section class="contact-form-panel" aria-labelledby="contact-form-title">
+  <h2 id="contact-form-title">Send a message</h2>
+  <portfolio-contact>
+    <form action="/api/contact" method="post">
+      <div class="contact-field">
+        <label for="contact-name">Name</label>
+        <input id="contact-name" name="name" autocomplete="name" maxlength="100" required />
+      </div>
+      <div class="contact-field">
+        <label for="contact-email">Email</label>
+        <input id="contact-email" name="email" type="email" autocomplete="email" maxlength="254" required />
+      </div>
+      <div class="contact-field">
+        <label for="contact-message">Message</label>
+        <textarea id="contact-message" name="message" rows="6" maxlength="3000" required></textarea>
+      </div>
+      <div hidden>
+        <label for="contact-website">Leave this field empty</label>
+        <input id="contact-website" name="website" autocomplete="off" tabindex="-1" />
+      </div>
+      <button type="submit">Send message<span class="arrow-icon" aria-hidden="true"></span></button>
+      <p class="form-status" role="status"></p>
+    </form>
+  </portfolio-contact>
+</section>
+
+<style>
+  .contact-form-panel { width: 100%; }
+  .contact-form-panel h2 { margin-bottom: 0.75em; font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -0.035em; }
+  form, .contact-field { display: grid; gap: 0.55rem; }
+  form { gap: 1.15rem; }
+  label { font-size: 0.92rem; font-weight: 700; }
+  input, textarea {
+    min-width: 0;
+    width: 100%;
+    padding: 0.78em 0.9em;
+    border: 1px solid #71616a;
+    border-radius: 10px;
+    background: #211d23;
+    color: var(--ink);
+    font: inherit;
+    line-height: 1.45;
+  }
+  textarea { resize: vertical; min-height: 8rem; }
+  button {
+    display: inline-flex;
+    width: fit-content;
+    align-items: center;
+    gap: 0.7em;
+    border: 1px solid #eac4b5;
+    border-radius: 10px;
+    padding: 0.76em 1em;
+    background: #eac4b5;
+    color: #251922;
+    cursor: pointer;
+    font-weight: 800;
+  }
+  button:hover { background: #f4d6c5; }
+  button:disabled { cursor: wait; opacity: 0.68; }
+  .form-status { min-height: 1.6em; color: var(--muted); line-height: 1.5; }
+  .form-status[data-kind="sent"] { color: var(--teal); }
+  .form-status[data-kind="error"] { color: #ffd1c3; }
+</style>
+
+<script>
+  class PortfolioContact extends HTMLElement {
+    connectedCallback() {
+      const form = this.querySelector('form');
+      const button = form?.querySelector('button');
+      const status = this.querySelector<HTMLElement>('[role="status"]');
+      if (!form || !button || !status) return;
+
+      form.onsubmit = async (event) => {
+        event.preventDefault();
+        if (button.disabled) return;
+        button.disabled = true;
+        delete status.dataset.kind;
+        status.textContent = 'Sending…';
+
+        try {
+          const values = new URLSearchParams();
+          for (const [key, value] of new FormData(form)) {
+            if (typeof value === 'string') values.append(key, value);
+          }
+          const response = await fetch(form.action, {
+            method: 'POST',
+            headers: { Accept: 'application/json' },
+            body: values,
+            signal: AbortSignal.timeout(15000),
+          });
+          const result = await response.json() as { message?: string };
+          if (!result.message) throw new Error('Missing contact status');
+          status.dataset.kind = response.ok ? 'sent' : 'error';
+          status.textContent = result.message;
+          if (response.ok) form.reset();
+        } catch {
+          status.dataset.kind = 'error';
+          status.textContent = 'Your message could not be sent. Try again or use the email link.';
+        } finally {
+          button.disabled = false;
+        }
+      };
+    }
+  }
+
+  if (!customElements.get('portfolio-contact')) customElements.define('portfolio-contact', PortfolioContact);
+</script>

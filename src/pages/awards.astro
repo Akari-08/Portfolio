@@ -1,0 +1,38 @@
+---
+import SectionLayout from '../layouts/SectionLayout.astro';
+import { awardGroups } from '../content/awards';
+---
+
+<SectionLayout title="Awards" theme="awards" description="Ahmad Abrar’s competition results, awards, and commendations.">
+  <div class="award-groups">
+    {awardGroups.map(({ title, awards }) => (
+      <section class="award-group">
+        <h2>{title}</h2>
+        <ul>
+          {awards.map(({ name, year, result, detail }) => (
+            <li>
+              <div class="award-heading">
+                <h3>{name}</h3>
+                {year && <span>{year}</span>}
+              </div>
+              <p class="award-result">{result}</p>
+              <p>{detail}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</SectionLayout>
+
+<style>
+  .award-groups { display: grid; gap: clamp(42px, 7vw, 82px); }
+  .award-group h2 { margin-bottom: 0.7em; font-size: clamp(1.35rem, 3vw, 2.15rem); letter-spacing: -0.035em; }
+  .award-group ul { padding: 0; list-style: none; }
+  .award-group li { padding: 20px 0; border-top: 1px solid #dec29538; }
+  .award-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 1rem; justify-content: space-between; }
+  .award-heading h3 { font-size: clamp(1.03rem, 1.55vw, 1.3rem); }
+  .award-heading span { font-size: 0.92rem; color: var(--muted); }
+  .award-group p { margin-top: 0.34em; color: var(--muted); line-height: 1.55; }
+  .award-group .award-result { color: var(--section-accent); font-weight: 700; }
+</style>

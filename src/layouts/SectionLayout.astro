@@ -5,14 +5,14 @@ import '../styles/sections.css';
 
 interface Props {
   title: string;
-  theme: 'about' | 'projects' | 'experience' | 'contact' | 'resume';
+  theme: 'about' | 'projects' | 'experience' | 'awards' | 'contact' | 'resume';
   back?: { href: string; label: string };
   description?: string;
 }
 
 const { title, theme, back = { href: '/', label: 'Board' }, description } = Astro.props;
 const projectsHero = theme === 'projects' && Astro.url.pathname.replace(/\/$/, '') === '/projects';
-const cardArtwork = theme === 'about' || theme === 'experience' || theme === 'contact' ? theme : undefined;
+const cardArtwork = theme === 'projects' || theme === 'resume' ? undefined : theme;
 ---
 
 <BaseLayout title={title} description={description}>

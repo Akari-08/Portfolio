@@ -1,6 +1,6 @@
 # Ahmad Abrar’s portfolio
 
-An Astro portfolio with a quiet dotted board, four movable cards, and a web résumé. About opens through layered speech bubbles, Experience turns light tracks into a timeline, Projects flows through a ribbon of individual particles, and Contact opens into an envelope.
+An Astro portfolio with a dotted board, five movable cards, and a web résumé. About opens through layered speech bubbles, Experience sweeps rays across the screen, Projects flows through a ribbon of individual particles, Awards opens through a medal, and Contact opens into an envelope.
 
 Drag a card anywhere in the visible workspace with a mouse, or use its grip on touch. A focused grip also accepts arrow keys to move the card and Escape to reset it.
 
@@ -13,7 +13,13 @@ npm ci
 npm run dev
 ```
 
-Run `npm run check` for type checking and `npm run build` to generate the static site in `dist/`. Run `npm run preview` to serve that build locally.
+Run `npm run check` for type checking and `npm run build` to generate the static site in `dist/`. Run `npm run preview` to serve the build and contact endpoint locally with Cloudflare Pages.
+
+## Contact delivery
+
+The form posts to `/api/contact`. A Cloudflare Pages Function sends through Resend and sets the visitor’s email as the reply address. Configure `RESEND_API_KEY` as a secret and `CONTACT_FROM_EMAIL` as an address on a verified Resend sending domain in the Pages project. For a local delivery test, put the same values in an ignored `.dev.vars` file at the project root. The recipient comes from `profile.email` in `src/content/portfolio.ts`.
+
+[Cloudflare Pages bindings](https://developers.cloudflare.com/pages/functions/bindings/) · [Resend domains](https://resend.com/docs/dashboard/domains/introduction)
 
 ## Design references
 

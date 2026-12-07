@@ -1,8 +1,8 @@
 import { gsap } from 'gsap';
-import { createRibbonFlight, ribbonHandoff } from './ribbon-flight';
+import { createRayFlight, rayHandoff } from './ray-flight';
+import { createRibbonFlight, prepareRibbon, releasePreparedRibbon, ribbonHandoff } from './ribbon-flight';
 
-type Kind = 'about' | 'experience' | 'projects' | 'contact';
-type ArtKind = Exclude<Kind, 'projects'>;
+type Kind = 'about' | 'experience' | 'projects' | 'awards' | 'contact';
 
 interface Flight {
   kind: Kind;
@@ -10,22 +10,31 @@ interface Flight {
   source: HTMLElement;
   overlay: HTMLDivElement;
   panel: HTMLDivElement;
+  tone: HTMLDivElement;
   veil: HTMLDivElement;
   label?: HTMLDivElement;
   art?: HTMLDivElement;
   artBox?: DOMRect;
+  rays?: ReturnType<typeof createRayFlight>;
   ribbon?: ReturnType<typeof createRibbonFlight>;
   timeline?: gsap.core.Timeline;
+  removeAbort?: () => void;
+  deadline?: number;
+  closed?: boolean;
 }
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const kinds = new Set<string>(['about', 'experience', 'projects', 'contact']);
+const kinds = new Set<string>(['about', 'experience', 'projects', 'awards', 'contact']);
 let active: Flight | undefined;
 
-function finish(flight = active) {
-  if (!flight) return;
+function finish(flight = active, complete = false) {
+  if (!flight || flight.closed) return;
+  flight.closed = true;
   if (active === flight) active = undefined;
-  flight.timeline?.kill();
+  clearTimeout(flight.deadline);
+  if (!complete) flight.timeline?.kill();
+  flight.removeAbort?.();
+  flight.ribbon?.dispose();
   flight.overlay.remove();
   delete flight.source.dataset.flightSource;
 }
@@ -53,17 +62,19 @@ function createFlight(kind: Kind, reverse: boolean, source: HTMLElement): Flight
   overlay.dataset.kind = kind;
   overlay.setAttribute('aria-hidden', 'true');
   const panel = element('flight-panel');
+  const tone = element('flight-panel-tone');
   const veil = element('flight-veil');
+  panel.style.background = getComputedStyle(source).background;
+  panel.append(tone);
   overlay.append(panel);
-  const flight: Flight = { kind, reverse, source, overlay, panel, veil };
+  const flight: Flight = { kind, reverse, source, overlay, panel, tone, veil };
 
   if (kind === 'projects') {
     const field = source.querySelector<HTMLCanvasElement>('[data-ridge-still]');
     if (!field) return;
-    const canvas = document.createElement('canvas');
-    canvas.className = 'flight-grains';
-    overlay.append(canvas);
-    flight.ribbon = createRibbonFlight(canvas, box(field.getBoundingClientRect()));
+    flight.ribbon = createRibbonFlight(box(field.getBoundingClientRect()));
+    if (!flight.ribbon) return;
+    overlay.append(flight.ribbon.canvas);
   } else {
     const artwork = source.querySelector<HTMLElement>('[data-tile-art]');
     if (!artwork) return;
@@ -73,6 +84,10 @@ function createFlight(kind: Kind, reverse: boolean, source: HTMLElement): Flight
     flight.art = art;
     flight.artBox = artwork.getBoundingClientRect();
     gsap.set(art, { ...box(flight.artBox), opacity: getComputedStyle(artwork).opacity });
+    if (kind === 'experience') {
+      flight.rays = createRayFlight(source, reverse);
+      if (flight.rays) overlay.append(flight.rays.canvas);
+    }
   }
 
   const title = source.querySelector<HTMLElement>('.tile-title, h1');
@@ -82,8 +97,7 @@ function createFlight(kind: Kind, reverse: boolean, source: HTMLElement): Flight
     label.textContent = title.textContent;
     Object.assign(label.style, {
       position: 'absolute', top: '0', left: '0', color: style.color, font: style.font,
-      letterSpacing: style.letterSpacing, lineHeight: style.lineHeight,
-      whiteSpace: 'nowrap',
+      letterSpacing: style.letterSpacing, lineHeight: style.lineHeight, whiteSpace: 'nowrap',
     });
     gsap.set(label, box(title.getBoundingClientRect()));
     overlay.append(label);
@@ -97,30 +111,29 @@ function camera(art: DOMRect, scale: number, y = 0.5) {
   return { x: innerWidth * 0.5 - art.width / 2, y: innerHeight * y - art.height / 2, scale };
 }
 
-function choreographArt(timeline: gsap.core.Timeline, kind: ArtKind, art: HTMLElement, bounds: DOMRect, flight: Flight) {
-  const scale = Math.min(3.25, Math.min(innerWidth * 0.61 / bounds.width, innerHeight * 0.63 / bounds.height));
+function animateArt(timeline: gsap.core.Timeline, flight: Flight, art: HTMLDivElement, bounds: DOMRect) {
+  const scale = Math.min(3.25, innerWidth * 0.61 / bounds.width, innerHeight * 0.63 / bounds.height);
   const center = camera(bounds, scale);
 
-  if (kind === 'about') {
+  if (flight.kind === 'about') {
     timeline
-      .to(art, { ...center, opacity: 1, duration: 0.39, ease: 'power3.inOut' }, 0)
-      .to(art.querySelector('.bubble--echo'), { xPercent: 48, yPercent: 32, rotation: 22, opacity: 0.72, duration: 0.39 }, 0.10)
-      .to(art.querySelector('.bubble--voice'), { xPercent: 7, yPercent: -7, rotation: 0, scale: 1.2, duration: 0.39 }, 0.10)
-      .to(art.querySelectorAll('.bubble--voice i'), { scale: 1.45, opacity: 0.83, duration: 0.19, stagger: 0.05 }, 0.22)
-      .to(art, { ...camera(bounds, scale * 2.4, 0.54), duration: 0.28, ease: 'power2.in' }, 0.39)
-      .to(art, { opacity: 0.13, duration: 0.24 }, 0.46);
+      .to(art, { ...camera(bounds, scale * 2.5, 0.52), opacity: 0.13, duration: 0.83, ease: 'power3.inOut' }, 0)
+      .to(art.querySelector('.bubble--echo'), { xPercent: 57, yPercent: 18, rotation: 17, duration: 0.63, ease: 'sine.inOut' }, 0.07)
+      .to(art.querySelector('.bubble--voice'), { xPercent: 12, yPercent: -6, rotation: 0, scale: 1.28, duration: 0.69, ease: 'sine.inOut' }, 0.06)
+      .fromTo(art.querySelectorAll('.bubble--voice i'), { scale: 0.9 }, { scale: 1.32, duration: 0.26, stagger: 0.055, ease: 'sine.out' }, 0.21);
     return;
   }
 
-  if (kind === 'experience') {
+  if (flight.kind === 'experience') {
+    timeline.to(art, { opacity: 0, duration: 0.31, ease: 'sine.inOut' }, 0.08);
+    return;
+  }
+
+  if (flight.kind === 'awards') {
     timeline
-      .to(art, { ...center, opacity: 1, duration: 0.37, ease: 'power3.inOut' }, 0)
-      .to(art.querySelectorAll('.track-line'), {
-        xPercent: -18, scaleX: 1.35, transformOrigin: 'left center',
-        duration: 0.34, stagger: 0.055, ease: 'power3.inOut',
-      }, 0.13)
-      .to(art.querySelector('.track-stage'), { rotation: -90, duration: 0.40, ease: 'power3.inOut' }, 0.23)
-      .to(art, { x: center.x - innerWidth * 0.18, opacity: 0.42, duration: 0.30 }, 0.41);
+      .to(art, { ...camera(bounds, scale * 2.2), opacity: 0.12, duration: 0.76, ease: 'power3.inOut' }, 0)
+      .to(art.querySelector('.medal-stage'), { rotation: -12, duration: 0.74, ease: 'sine.inOut' }, 0)
+      .to(art.querySelector('.medal-ribbon'), { rotation: 8, transformOrigin: 'center top', duration: 0.65, ease: 'sine.inOut' }, 0.06);
     return;
   }
 
@@ -128,28 +141,77 @@ function choreographArt(timeline: gsap.core.Timeline, kind: ArtKind, art: HTMLEl
   const letter = art.querySelector('.mail-letter');
   const seal = art.querySelector('.mail-seal');
   const envelope = art.querySelector('.mail-envelope');
+
   if (flight.reverse) {
     timeline
-      .set(letter, { y: 0, yPercent: -47 }, 0)
-      .to(art, { ...center, opacity: 1, duration: 0.38, ease: 'power3.inOut' }, 0)
-      .to(envelope, { rotation: -4, rotationY: 0, duration: 0.37 }, 0)
-      .to(letter, { yPercent: 0, duration: 0.27, ease: 'power2.inOut' }, 0.32)
-      .to(flap, { rotationX: 0, duration: 0.31, ease: 'power2.inOut' }, 0.47)
-      .to(seal, { opacity: 1, scale: 1, duration: 0.16 }, 0.64);
+      .set(letter, { y: 0, yPercent: -56 }, 0)
+      .set(flap, { zIndex: 1, z: -2, rotationX: -171 }, 0)
+      .set(seal, { opacity: 0 }, 0)
+      .to(art, { ...center, opacity: 1, duration: 0.47, ease: 'power3.inOut' }, 0)
+      .to(letter, { yPercent: 0, duration: 0.30, ease: 'sine.inOut' }, 0.24)
+      .to(flap, { rotationX: 0, duration: 0.36, ease: 'sine.inOut' }, 0.39)
+      .set(flap, { zIndex: 4, z: 6 }, 0.57)
+      .to(seal, { opacity: 1, scale: 1, duration: 0.18, ease: 'sine.out' }, 0.64);
     return;
   }
 
   timeline
-    .to(art, { ...camera(bounds, scale, 0.57), opacity: 1, duration: 0.37, ease: 'power3.inOut' }, 0)
-    .to(envelope, { rotation: 0, rotationY: 0, rotationX: 10, duration: 0.42 }, 0.03)
-    .to(seal, { opacity: 0, scale: 1.4, duration: 0.16 }, 0.24)
-    .to(flap, { rotationX: -171, duration: 0.43, ease: 'power3.inOut' }, 0.20)
-    .to(letter, { yPercent: -47, duration: 0.29, ease: 'power2.out' }, 0.48)
+    .to(art, { ...camera(bounds, scale, 0.56), opacity: 1, duration: 0.58, ease: 'power3.inOut' }, 0)
+    .to(envelope, { rotation: 0, rotationY: 0, rotationX: 8, duration: 0.55, ease: 'sine.inOut' }, 0)
+    .to(seal, { opacity: 0, scale: 1.15, duration: 0.22, ease: 'sine.inOut' }, 0.14)
+    .to(flap, { rotationX: -171, duration: 0.53, ease: 'sine.inOut' }, 0.15)
+    .set(flap, { zIndex: 1, z: -2 }, 0.425)
+    .to(letter, { yPercent: -62, duration: 0.43, ease: 'sine.inOut' }, 0.48)
     .to(art, {
-      ...camera(bounds, scale * 7.2, 0.64), transformOrigin: '50% 37%',
-      duration: 0.42, ease: 'power2.inOut',
-    }, 0.67)
-    .to(flight.veil, { opacity: 1, duration: 0.23, ease: 'power2.in' }, 0.86);
+      ...camera(bounds, scale * 7.2, 0.59), transformOrigin: '50% 34%',
+      duration: 0.49, ease: 'power2.inOut',
+    }, 0.66)
+    .to(flight.veil, { opacity: 1, duration: 0.36, ease: 'sine.inOut' }, 0.83);
+}
+
+function prepare(flight: Flight) {
+  const { overlay, panel, tone, source, art, artBox, label, ribbon, rays } = flight;
+  document.body.append(overlay);
+  gsap.set(panel, { ...box(source.getBoundingClientRect()), borderRadius: getComputedStyle(source).borderRadius });
+  source.dataset.flightSource = '';
+  ribbon?.draw(0);
+  rays?.draw(0);
+
+  return new Promise<void>((resolve) => {
+    const done = () => {
+      clearTimeout(flight.deadline);
+      resolve();
+    };
+    const timeline = gsap.timeline({ onComplete: done, onInterrupt: done });
+    flight.timeline = timeline;
+    flight.deadline = window.setTimeout(() => {
+      timeline.totalProgress(1);
+      done();
+    }, 1650);
+    timeline
+      .to(panel, {
+        x: -2, y: -2, width: innerWidth + 4, height: innerHeight + 4,
+        borderRadius: 0, duration: 0.55, ease: 'power3.inOut',
+      }, 0)
+      .to(tone, { opacity: 1, duration: 0.52, ease: 'sine.inOut' }, 0.04);
+    if (label) timeline.to(label, { y: '-=14', opacity: 0, duration: 0.29, ease: 'sine.inOut' }, 0.06);
+
+    if (ribbon) {
+      const state = { progress: 0 };
+      timeline.to(state, {
+        progress: ribbonHandoff, duration: 0.62, ease: 'none',
+        onUpdate: () => ribbon.draw(state.progress),
+      }, 0);
+    } else if (rays) {
+      const state = { progress: 0 };
+      timeline.to(state, {
+        progress: rayHandoff, duration: 0.63, ease: 'none',
+        onUpdate: () => rays.draw(state.progress),
+      }, 0);
+    }
+
+    if (art && artBox) animateArt(timeline, flight, art, artBox);
+  });
 }
 
 document.addEventListener('astro:before-preparation', (event) => {
@@ -168,35 +230,13 @@ document.addEventListener('astro:before-preparation', (event) => {
 
   active = flight;
   const load = event.loader;
-  event.signal.addEventListener('abort', () => finish(flight), { once: true });
+  const abort = () => finish(flight);
+  event.signal.addEventListener('abort', abort, { once: true });
+  flight.removeAbort = () => event.signal.removeEventListener('abort', abort);
 
   event.loader = async () => {
-    const { overlay, panel, art, artBox, label, ribbon } = flight;
-    document.body.append(overlay);
-    gsap.set(panel, { ...box(source.getBoundingClientRect()), borderRadius: getComputedStyle(source).borderRadius });
-    source.dataset.flightSource = '';
-    ribbon?.(0);
-    const animate = new Promise<void>((resolve) => {
-      const timeline = gsap.timeline({ onComplete: resolve, onInterrupt: resolve });
-      flight.timeline = timeline;
-      timeline.to(panel, {
-        x: -2, y: -2, width: innerWidth + 4, height: innerHeight + 4,
-        borderRadius: 0, duration: 0.47, ease: 'power3.inOut',
-      }, 0);
-      if (label) timeline.to(label, { y: '-=18', opacity: 0, duration: 0.24, ease: 'power2.out' }, 0.04);
-      if (ribbon) {
-        const state = { progress: 0 };
-        timeline.to(state, {
-          progress: ribbonHandoff, duration: 0.64, ease: 'none',
-          onUpdate: () => ribbon(state.progress),
-        }, 0);
-      } else if (art && artBox && flight.kind !== 'projects') {
-        choreographArt(timeline, flight.kind, art, artBox, flight);
-      }
-    });
-
     try {
-      await Promise.all([load(), animate]);
+      await Promise.all([load(), prepare(flight)]);
       if (event.signal.aborted || event.defaultPrevented) finish(flight);
     } catch (error) {
       finish(flight);
@@ -214,8 +254,7 @@ document.addEventListener('astro:before-swap', (event) => {
 document.addEventListener('astro:after-swap', () => {
   const flight = active;
   if (!flight) return;
-
-  const { overlay, panel, kind, ribbon, art, reverse } = flight;
+  const { overlay, panel, kind, ribbon, rays, art, reverse } = flight;
   const destination = findSurface(kind, reverse);
   if (!destination) {
     finish(flight);
@@ -223,27 +262,52 @@ document.addEventListener('astro:after-swap', () => {
   }
 
   document.body.append(overlay);
-  const timeline = gsap.timeline({ onComplete: () => finish(flight) });
+  const timeline = gsap.timeline({ onComplete: () => finish(flight, true) });
   flight.timeline = timeline;
-
+  flight.deadline = window.setTimeout(() => finish(flight), 1100);
   if (ribbon) {
     const field = destination.querySelector<HTMLElement>('[data-ridge-still]');
     const landing = box((field ?? destination).getBoundingClientRect());
     const state = { progress: ribbonHandoff };
     timeline
-      .to(state, { progress: 1, duration: 0.48, ease: 'none', onUpdate: () => ribbon(state.progress, landing) }, 0)
-      .to(panel, { ...box(destination.getBoundingClientRect()), borderRadius: getComputedStyle(destination).borderRadius, duration: 0.46, ease: 'power2.inOut' }, 0)
-      .to(overlay, { opacity: 0, duration: 0.24, ease: 'power2.inOut' }, 0.25);
+      .to(state, { progress: 1, duration: 0.53, ease: 'none', onUpdate: () => ribbon.draw(state.progress, landing) }, 0)
+      .to(panel, { ...box(destination.getBoundingClientRect()), borderRadius: getComputedStyle(destination).borderRadius,
+        duration: 0.53, ease: 'sine.inOut' }, 0)
+      .to(overlay, { opacity: 0, duration: 0.31, ease: 'sine.inOut' }, 0.22);
     return;
   }
 
-  const artDestination = destination.querySelector<HTMLElement>('[data-tile-art]');
-  if (art && artDestination && (kind !== 'contact' || reverse)) {
-    timeline.to(art, { ...box(artDestination.getBoundingClientRect()), scale: 1, duration: 0.37, ease: 'power2.out' }, 0);
+  if (rays) {
+    const state = { progress: rayHandoff };
+    timeline.to(state, { progress: 1, duration: 0.37, ease: 'none', onUpdate: () => rays.draw(state.progress) }, 0);
+  } else if (art && reverse) {
+    const landing = destination.querySelector<HTMLElement>('[data-tile-art]');
+    if (landing) timeline.to(art, { ...box(landing.getBoundingClientRect()), scale: 1, duration: 0.45, ease: 'sine.inOut' }, 0);
   }
-  timeline.to(overlay, { opacity: 0, duration: 0.43, ease: 'power2.inOut' }, 0);
+  timeline.to(overlay, { opacity: 0, duration: 0.45, ease: 'sine.inOut' }, rays ? 0.09 : 0);
 });
 
 motion.addEventListener('change', ({ matches }) => {
-  if (matches) finish();
+  if (!matches) return;
+  finish();
+  releasePreparedRibbon();
+});
+
+function warmProjects(event: Event) {
+  const card = event.target instanceof Element && event.target.closest('[data-motion-card="projects"]');
+  if (!card || motion.matches || active) return;
+  if (event instanceof PointerEvent && (event.pointerType === 'touch' ||
+      (event.relatedTarget instanceof Node && card.contains(event.relatedTarget)))) return;
+
+  const warm = () => {
+    if (!active && !motion.matches && card.isConnected) prepareRibbon();
+  };
+  if ('requestIdleCallback' in window) window.requestIdleCallback(warm);
+  else setTimeout(warm, 100);
+}
+
+document.addEventListener('pointerover', warmProjects);
+document.addEventListener('focusin', warmProjects);
+document.addEventListener('astro:page-load', () => {
+  if (!findSurface('projects', true)) releasePreparedRibbon();
 });
