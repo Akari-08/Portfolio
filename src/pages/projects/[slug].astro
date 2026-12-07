@@ -1,5 +1,6 @@
 ---
 import SectionLayout from '../../layouts/SectionLayout.astro';
+import DotDiagram from '../../features/projects/DotDiagram.astro';
 import { projects } from '../../content/portfolio';
 
 export function getStaticPaths() {
@@ -9,7 +10,8 @@ export function getStaticPaths() {
 const { project } = Astro.props;
 ---
 
-<SectionLayout title={project.name} theme="projects" back={{ href: '/projects/', label: 'Projects' }} description={project.summary}>
+<SectionLayout title={project.name} theme="projects" project={project.slug} back={{ href: '/projects/', label: 'Projects' }} description={project.summary}>
+  <DotDiagram slot="art" project={project.slug} prominent />
   <p class="section-eyebrow" slot="eyebrow">{project.field} · {project.result}</p>
   <div class="content-stack">
     <p class="lead">{project.summary}</p>
@@ -18,7 +20,7 @@ const { project } = Astro.props;
       <p>{project.contribution}</p>
     </section>
     <section>
-      <h2>Result</h2>
+      <h2>{project.result === 'In progress' ? 'Current work' : 'Result'}</h2>
       <p>{project.context}</p>
       {project.links.map(({ label, href }) => (
         <a class="text-link" href={href}>{label}<span class="arrow-icon" aria-hidden="true"></span></a>

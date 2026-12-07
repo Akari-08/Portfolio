@@ -1,6 +1,7 @@
 ---
 import SectionLayout from '../layouts/SectionLayout.astro';
 import { awardGroups } from '../content/awards';
+import { projectBySlug } from '../content/portfolio';
 ---
 
 <SectionLayout title="Awards" theme="awards" description="Ahmad Abrar’s competition results, awards, and commendations.">
@@ -9,16 +10,18 @@ import { awardGroups } from '../content/awards';
       <section class="award-group">
         <h2>{title}</h2>
         <ul>
-          {awards.map(({ name, year, result, detail }) => (
-            <li>
+          {awards.map(({ name, year, result, detail, medal, project }) => {
+            const entry = project && projectBySlug(project);
+            return <li data-medal={medal}>
               <div class="award-heading">
                 <h3>{name}</h3>
                 {year && <span>{year}</span>}
               </div>
-              <p class="award-result">{result}</p>
+              <p class="award-result">{medal && <span class="medal-chip" aria-hidden="true"></span>}{result}</p>
               <p>{detail}</p>
-            </li>
-          ))}
+              {entry && <a class="text-link award-project" href={`/projects/${entry.slug}/`}>{entry.name}<span class="arrow-icon" aria-hidden="true"></span></a>}
+            </li>;
+          })}
         </ul>
       </section>
     ))}
@@ -34,5 +37,24 @@ import { awardGroups } from '../content/awards';
   .award-heading h3 { font-size: clamp(1.03rem, 1.55vw, 1.3rem); }
   .award-heading span { font-size: 0.92rem; color: var(--muted); }
   .award-group p { margin-top: 0.34em; color: var(--muted); line-height: 1.55; }
-  .award-group .award-result { color: var(--section-accent); font-weight: 700; }
+  [data-medal="gold"] { --medal-light: #f8ddb0; --medal-mid: #cc9a58; --medal-dark: #765136; }
+  [data-medal="silver"] { --medal-light: #e0eef8; --medal-mid: #a9bfce; --medal-dark: #596779; }
+  [data-medal="bronze"] { --medal-light: #f5c6ae; --medal-mid: #ca8768; --medal-dark: #7e4d40; }
+  .award-group .award-result {
+    display: flex;
+    align-items: center;
+    gap: 0.56em;
+    color: var(--medal-light, var(--section-accent));
+    font-weight: 700;
+  }
+  .medal-chip {
+    width: 0.81em;
+    height: 0.81em;
+    flex: none;
+    border-radius: 50%;
+    border: 1px solid var(--medal-light);
+    background: radial-gradient(circle at 29% 24%, var(--medal-light), var(--medal-mid) 46%, var(--medal-dark) 82%);
+    box-shadow: inset 0 0 0 1px #fff2, 0 0 0.46em color-mix(in srgb, var(--medal-mid), transparent 64%);
+  }
+  .award-project { margin-top: 0.7em; font-size: 0.94rem; }
 </style>

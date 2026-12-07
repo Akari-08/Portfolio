@@ -1,6 +1,7 @@
 ---
 import BaseLayout from './BaseLayout.astro';
 import TileArtwork from '../features/board/TileArtwork.astro';
+import type { ProjectSlug } from '../content/portfolio';
 import '../styles/sections.css';
 
 interface Props {
@@ -8,18 +9,19 @@ interface Props {
   theme: 'about' | 'projects' | 'experience' | 'awards' | 'contact' | 'resume';
   back?: { href: string; label: string };
   description?: string;
+  project?: ProjectSlug;
 }
 
-const { title, theme, back = { href: '/', label: 'Board' }, description } = Astro.props;
+const { title, theme, back = { href: '/', label: 'Board' }, description, project } = Astro.props;
 const projectsHero = theme === 'projects' && Astro.url.pathname.replace(/\/$/, '') === '/projects';
 const cardArtwork = theme === 'projects' || theme === 'resume' ? undefined : theme;
 ---
 
 <BaseLayout title={title} description={description}>
   <main class:list={['section-page', `section--${theme}`]}>
-    <header class="section-hero" data-projects-hero={projectsHero ? '' : undefined} data-motion-hero={projectsHero ? 'projects' : cardArtwork}>
+    <header class="section-hero" data-projects-hero={projectsHero ? '' : undefined} data-motion-hero={projectsHero ? 'projects' : cardArtwork} data-project-hero={project}>
       <slot name="art" />
-      {cardArtwork && <TileArtwork kind={cardArtwork} />}
+      {cardArtwork && <TileArtwork kind={cardArtwork} hero />}
       <div class="section-width section-hero-inner">
         <a class="back-link" href={back.href}><span aria-hidden="true">←</span> {back.label}</a>
         <slot name="eyebrow" />

@@ -22,6 +22,8 @@
   min-height: clamp(270px, 34vw, 440px);
   background: radial-gradient(ellipse at 28% -20%, #06343a, #031c23 62%, #031317);
 }
+.section-hero[data-project-hero] .section-hero-inner { min-height: clamp(245px, 26vw, 340px); }
+.section-hero[data-project-hero] h1 { max-width: min(65%, 16ch); font-size: clamp(2.4rem, 5.4vw, 5rem); }
 
 .section-hero[data-projects-hero]::after {
   position: absolute;
@@ -109,11 +111,11 @@
 
 .project-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) clamp(100px, 24vw, 280px) auto;
   align-items: center;
   gap: 16px;
-  min-height: 65px;
-  padding: 12px clamp(17px, 3vw, 35px);
+  min-height: 91px;
+  padding: 8px clamp(14px, 3vw, 35px);
   border: 1px solid #51464e;
   border-radius: 17px;
   background: linear-gradient(110deg, #242126, #201e22);
@@ -123,6 +125,7 @@
 .project-row:hover, .project-row:focus-visible { border-color: var(--section-accent); background: #25282a; }
 .project-row strong { font-size: clamp(1.26rem, 2.2vw, 2rem); font-weight: 760; letter-spacing: -0.028em; }
 .project-row small { display: block; margin-top: 0.18em; color: #c4b9bc; font-size: 0.91rem; line-height: 1.4; }
+.project-row .dot-diagram { justify-self: end; width: min(100%, 168px); }
 .project-row .arrow-icon { font-size: 1.4rem; }
 
 @media (max-width: 640px) {
@@ -130,4 +133,9 @@
   .section-content { padding-bottom: 60px; }
   .section-hero[data-projects-hero] { min-height: 285px; }
   .section-hero > .tile-art { opacity: 0.41; right: -6%; }
+  .project-row { grid-template-columns: minmax(0, 1fr) clamp(72px, 25vw, 155px) auto; gap: 6px; }
+  .project-row strong { font-size: clamp(1.02rem, 4vw, 1.38rem); line-height: 1.15; }
+  .project-row small { font-size: 0.77rem; }
+  .project-row .arrow-icon { font-size: 0.98rem; }
+  .section-hero[data-project-hero] h1 { max-width: 72%; }
 }

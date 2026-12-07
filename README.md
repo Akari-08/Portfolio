@@ -1,6 +1,6 @@
 # Ahmad Abrar’s portfolio
 
-An Astro portfolio with a dotted board, five movable cards, and a web résumé. About opens through layered speech bubbles, Experience sweeps rays across the screen, Projects flows through a ribbon of individual particles, Awards opens through a medal, and Contact opens into an envelope.
+An Astro portfolio with five movable cards and a web résumé. About turns the speech dots into a constellation, Experience loops the rays into place, and Projects opens through layered particle ribbons. Each project has a moving diagram that carries through to its detail page.
 
 Drag a card anywhere in the visible workspace with a mouse, or use its grip on touch. A focused grip also accepts arrow keys to move the card and Escape to reset it.
 
@@ -18,6 +18,10 @@ Run `npm run check` for type checking and `npm run build` to generate the static
 ## Contact delivery
 
 The form posts to `/api/contact`. A Cloudflare Pages Function sends through Resend and sets the visitor’s email as the reply address. Configure `RESEND_API_KEY` as a secret and `CONTACT_FROM_EMAIL` as an address on a verified Resend sending domain in the Pages project. For a local delivery test, put the same values in an ignored `.dev.vars` file at the project root. The recipient comes from `profile.email` in `src/content/portfolio.ts`.
+
+The endpoint rejects cross-site submissions, limits payload size, and sends plain text with web addresses made non-clickable where recognized. It throttles repeated requests by Cloudflare visitor IP within each running function instance. For shared throttling, set a Cloudflare rate-limiting rule for `POST /api/contact` on the live hostname.
+
+For bot verification, set both `TURNSTILE_SITE_KEY` and the secret `TURNSTILE_SECRET_KEY` in Pages. The function verifies each challenge for the contact action and matching hostname before it sends. Keep the secret on the server.
 
 [Cloudflare Pages bindings](https://developers.cloudflare.com/pages/functions/bindings/) · [Resend domains](https://resend.com/docs/dashboard/domains/introduction)
 

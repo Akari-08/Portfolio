@@ -1,6 +1,6 @@
 ---
 import SectionLayout from '../layouts/SectionLayout.astro';
-import { experience, recognition } from '../content/portfolio';
+import { experience, communityExperience } from '../content/portfolio';
 ---
 
 <SectionLayout title="Experience" theme="experience">
@@ -13,9 +13,23 @@ import { experience, recognition } from '../content/portfolio';
       <ul>{experience.highlights.map((highlight) => <li>{highlight}</li>)}</ul>
     </section>
     <section>
-      <h2>Selected recognition</h2>
-      <ul>{recognition.map(({ name, detail }) => <li><strong>{name}</strong> · {detail}</li>)}</ul>
-      <a class="text-link" href="/awards/">All awards<span class="arrow-icon" aria-hidden="true"></span></a>
+      <h2>Leadership and volunteering</h2>
+      <div class="community-entries">
+        {communityExperience.map(({ title, role, dates, detail }) => (
+          <article>
+            <h3>{title}</h3>
+            <p class="community-role">{role}{dates && ` · ${dates}`}</p>
+            <p>{detail}</p>
+          </article>
+        ))}
+      </div>
     </section>
   </div>
 </SectionLayout>
+
+<style>
+  .community-entries { display: grid; gap: 1.35rem; }
+  .community-entries article { display: grid; gap: 0.2rem; }
+  .community-entries h3 { font-size: 1.17rem; }
+  .community-entries .community-role { font-size: 0.92rem; color: var(--section-accent); }
+</style>

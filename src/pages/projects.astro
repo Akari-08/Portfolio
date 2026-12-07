@@ -1,19 +1,21 @@
 ---
 import SectionLayout from '../layouts/SectionLayout.astro';
 import PointCloud from '../features/projects/PointCloud.astro';
+import DotDiagram from '../features/projects/DotDiagram.astro';
 import { projects } from '../content/portfolio';
 ---
 
-<SectionLayout title="Projects" theme="projects" description="Selected engineering projects by Ahmad Abrar.">
+<SectionLayout title="Projects" theme="projects" description="Engineering and software projects by Ahmad Abrar.">
   <PointCloud slot="art" live />
   <ul class="project-list">
     {projects.map((project) => (
       <li>
-        <a class="project-row" href={`/projects/${project.slug}/`}>
+        <a class="project-row" href={`/projects/${project.slug}/`} data-project-row={project.slug}>
           <span>
             <strong>{project.name}</strong>
             <small>{project.field} · {project.result}</small>
           </span>
+          <DotDiagram project={project.slug} />
           <span class="arrow-icon" aria-hidden="true"></span>
         </a>
       </li>

@@ -18,6 +18,7 @@
         <label for="contact-website">Leave this field empty</label>
         <input id="contact-website" name="website" autocomplete="off" tabindex="-1" />
       </div>
+      <div class="contact-challenge" data-contact-challenge></div>
       <button type="submit">Send message<span class="arrow-icon" aria-hidden="true"></span></button>
       <p class="form-status" role="status"></p>
     </form>
@@ -42,6 +43,8 @@
     line-height: 1.45;
   }
   textarea { resize: vertical; min-height: 8rem; }
+  .contact-challenge:empty { display: none; }
+  .contact-challenge { min-width: 0; max-width: 100%; }
   button {
     display: inline-flex;
     width: fit-content;
@@ -63,12 +66,22 @@
 </style>
 
 <script>
+  import { addContactChallenge } from './turnstile-widget';
+
   class PortfolioContact extends HTMLElement {
+    #lifetime?: AbortController;
+
     connectedCallback() {
       const form = this.querySelector('form');
       const button = form?.querySelector('button');
       const status = this.querySelector<HTMLElement>('[role="status"]');
-      if (!form || !button || !status) return;
+      const verification = this.querySelector<HTMLElement>('[data-contact-challenge]');
+      if (!form || !button || !status || !verification) return;
+
+      const lifetime = new AbortController();
+      this.#lifetime = lifetime;
+      const challenge = addContactChallenge(verification, lifetime.signal)
+        .then((widget) => ({ widget, failed: false }), () => ({ widget: undefined, failed: true }));
 
       form.onsubmit = async (event) => {
         event.preventDefault();
@@ -77,16 +90,29 @@
         delete status.dataset.kind;
         status.textContent = 'Sending…';
 
+        let widget: Awaited<ReturnType<typeof addContactChallenge>>;
+        let submitted = false;
         try {
+          const protection = await challenge;
+          widget = protection.widget;
+          if (lifetime.signal.aborted) return;
+          if (protection.failed || (widget && !new FormData(form).get('cf-turnstile-response'))) {
+            status.dataset.kind = 'error';
+            status.textContent = protection.failed
+              ? 'Verification could not load. Please use the email link.'
+              : 'Complete the verification, then send your message again.';
+            return;
+          }
           const values = new URLSearchParams();
           for (const [key, value] of new FormData(form)) {
             if (typeof value === 'string') values.append(key, value);
           }
+          submitted = true;
           const response = await fetch(form.action, {
             method: 'POST',
             headers: { Accept: 'application/json' },
             body: values,
-            signal: AbortSignal.timeout(15000),
+            signal: AbortSignal.any([lifetime.signal, AbortSignal.timeout(15000)]),
           });
           const result = await response.json() as { message?: string };
           if (!result.message) throw new Error('Missing contact status');
@@ -97,9 +123,14 @@
           status.dataset.kind = 'error';
           status.textContent = 'Your message could not be sent. Try again or use the email link.';
         } finally {
+          if (submitted && !lifetime.signal.aborted) widget?.reset();
           button.disabled = false;
         }
       };
+    }
+
+    disconnectedCallback() {
+      this.#lifetime?.abort();
     }
   }
 

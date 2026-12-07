@@ -1,0 +1,111 @@
+---
+import type { ProjectSlug } from '../../content/portfolio';
+
+interface Props {
+  project: ProjectSlug;
+  prominent?: boolean;
+}
+
+const { project, prominent = false } = Astro.props;
+---
+
+<project-diagram class:list={['dot-diagram', { 'dot-diagram--hero': prominent }]} data-project-shape={project} aria-hidden="true">
+  <canvas></canvas>
+</project-diagram>
+
+<style>
+  .dot-diagram {
+    position: relative;
+    display: block;
+    min-width: 0;
+    height: clamp(68px, 7vw, 104px);
+    pointer-events: none;
+  }
+
+  .dot-diagram canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  .dot-diagram--hero {
+    position: absolute;
+    inset: 0 max(3vw, calc((100% - 1200px) / 2)) 0 auto;
+    width: min(52%, 540px);
+    height: 100%;
+  }
+  @media (max-width: 620px) {
+    .dot-diagram--hero { width: 71%; right: -8%; opacity: 0.48; }
+    .dot-diagram:not(.dot-diagram--hero) { height: clamp(50px, 15vw, 75px); }
+  }
+</style>
+
+<script>
+  import type { ProjectSlug } from '../../content/portfolio';
+  import { diagrams } from './diagram-shapes';
+  import { paintDiagram } from './diagram-paint';
+
+  class ProjectDiagram extends HTMLElement {
+    #lifetime?: AbortController;
+    #observer?: IntersectionObserver;
+    #resize?: ResizeObserver;
+    #frame = 0;
+
+    connectedCallback() {
+      const project = this.dataset.projectShape as ProjectSlug;
+      const canvas = this.querySelector('canvas');
+      const context = canvas?.getContext('2d');
+      if (!canvas || !context || !diagrams[project]) return;
+
+      const lifetime = new AbortController();
+      this.#lifetime = lifetime;
+      const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      const interval = this.classList.contains('dot-diagram--hero') ? 18 : 30;
+      let visible = false;
+      let width = 0;
+      let height = 0;
+      let lastDraw = -interval;
+
+      const paint = (now: number) => {
+        if (width && height) paintDiagram(context, project, width, height, motion.matches ? 0.68 : now / 1000);
+      };
+      const tick = (now: number) => {
+        if (now - lastDraw >= interval) {
+          paint(now);
+          lastDraw = now;
+        }
+        this.#frame = requestAnimationFrame(tick);
+      };
+      const update = () => {
+        cancelAnimationFrame(this.#frame);
+        paint(performance.now());
+        if (visible && !motion.matches) this.#frame = requestAnimationFrame(tick);
+      };
+      const resize = () => {
+        const rect = this.getBoundingClientRect();
+        width = rect.width;
+        height = rect.height;
+        const ratio = Math.min(devicePixelRatio || 1, 1.6);
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        paint(performance.now());
+      };
+
+      resize();
+      this.#resize = new ResizeObserver(resize);
+      this.#resize.observe(this);
+      this.#observer = new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting && entry.intersectionRatio > 0;
+        update();
+      });
+      this.#observer.observe(this);
+      motion.addEventListener('change', update, { signal: lifetime.signal });
+    }
+
+    disconnectedCallback() {
+      cancelAnimationFrame(this.#frame);
+      this.#observer?.disconnect();
+      this.#resize?.disconnect();
+      this.#lifetime?.abort();
+    }
+  }
+
+  if (!customElements.get('project-diagram')) customElements.define('project-diagram', ProjectDiagram);
+</script>

@@ -1,13 +1,20 @@
 ---
 interface Props {
   kind: 'about' | 'experience' | 'awards' | 'contact';
+  hero?: boolean;
 }
 
-const { kind } = Astro.props;
+const { kind, hero = false } = Astro.props;
 ---
 
 <span class:list={['tile-art', `art--${kind}`]} data-tile-art aria-hidden="true">
-  {kind === 'about' && (
+  {kind === 'about' && hero && (
+    <span class="about-map">
+      <span class="about-map-line"></span><span class="about-map-line"></span>
+      <i class="about-node"></i><i class="about-node"></i><i class="about-node"></i>
+    </span>
+  )}
+  {kind === 'about' && !hero && (
     <span class="bubble-stage">
       <span class="bubble bubble--echo"></span>
       <span class="bubble bubble--voice"><i></i><i></i><i></i></span>
@@ -26,7 +33,7 @@ const { kind } = Astro.props;
   {kind === 'awards' && (
     <span class="medal-stage">
       <span class="medal-ribbon"></span>
-      <span class="medal-face"><i></i></span>
+      <span class="medal-face"><span class="medal-rim"></span><i></i></span>
       <span class="medal-spark"></span>
     </span>
   )}
@@ -34,7 +41,7 @@ const { kind } = Astro.props;
     <span class="mail-stage">
       <span class="mail-envelope">
         <span class="mail-pocket"></span>
-        <span class="mail-letter"><i></i><i></i><i></i></span>
+        <span class="mail-letter"><i></i><i></i><i></i><span class="mail-stamp"></span></span>
         <span class="mail-face"></span>
         <span class="mail-flap"></span>
         <span class="mail-seal"></span>
