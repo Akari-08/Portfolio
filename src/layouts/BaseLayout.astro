@@ -1,0 +1,24 @@
+---
+interface Props {
+  title?: string;
+}
+
+const { title } = Astro.props;
+const siteName = 'Ahmad Abrar';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title ? `${title} · ${siteName}` : siteName}</title>
+  </head>
+  <body>
+    <main>
+      {title && <a href="/">Board</a>}
+      <h1>{title ?? siteName}</h1>
+      <slot />
+    </main>
+  </body>
+</html>
