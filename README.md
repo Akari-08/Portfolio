@@ -1,10 +1,12 @@
 # Ahmad Abrar’s portfolio
 
-Astro scaffold for a personal portfolio. The design puts four rounded cards on a quiet dotted canvas, with their own About, Experience, Projects, and Contact pages and a direct résumé link on the board.
+An Astro portfolio with a quiet dotted board, four movable cards, and a web résumé. About opens through layered speech bubbles, Experience turns light tracks into a timeline, Projects flows through a ribbon of individual particles, and Contact opens into an envelope.
+
+Drag a card anywhere in the visible workspace with a mouse, or use its grip on touch. A focused grip also accepts arrow keys to move the card and Escape to reset it.
 
 ## Local development
 
-Use Node.js 24 and npm. The initial routes are placeholders for the board and its four destinations.
+Use Node.js 24 and npm. Project, experience, and contact data live in `src/content/portfolio.ts`. The source PDF stays local.
 
 ```sh
 npm ci
@@ -50,10 +52,10 @@ Pages assemble their feature components. The board owns positioning. The transit
 
 | Layer | Choice | Role |
 | --- | --- | --- |
-| Pages | Astro + TypeScript | Static, directly linkable pages. Astro’s client router can keep a shared transition surface mounted between routes. |
+| Pages | Astro + TypeScript | Static, directly linkable pages with Astro’s client router for the point-cloud transition. |
 | Layout and styling | CSS | Responsive card positions, spacing, color tokens and the subtle dot grid. |
 | Motion | GSAP | One timed sequence for push-in, close-up, match cut and return. A reduced-motion path goes directly to the page. |
-| Project visuals | Three.js, loaded on demand | Projects point-cloud scene and its camera. The board can display a still until the scene is needed. |
+| Project visuals | Canvas and Three.js | The board paints a static ridge. Projects loads the animated version when it enters view. |
 | Tooling | Node.js 24 + npm | Project-local dependencies and a lockfile. |
 | Hosting | Cloudflare Pages | Serve the static build when the site is ready to deploy. |
 

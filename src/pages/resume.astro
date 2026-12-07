@@ -1,0 +1,33 @@
+---
+import SectionLayout from '../layouts/SectionLayout.astro';
+import { experience, profile, projects, recognition } from '../content/portfolio';
+---
+
+<SectionLayout title="Résumé" theme="resume" description="Education, experience, and selected work by Ahmad Abrar.">
+  <div class="content-stack">
+    <section>
+      <p class="lead">{profile.name}</p>
+      <p>{profile.subtitle}</p>
+      <a class="text-link" href={`mailto:${profile.email}`}>{profile.email}</a>
+    </section>
+    <section>
+      <h2>Education</h2>
+      <p>University of Alberta · Engineering · Expected graduation 2030</p>
+    </section>
+    <section>
+      <h2>Experience</h2>
+      <p>{experience.title} · {experience.location} · {experience.dates}</p>
+      <ul>{experience.highlights.map((highlight) => <li>{highlight}</li>)}</ul>
+    </section>
+    <section>
+      <h2>Selected projects</h2>
+      <ul>{projects.map(({ name, slug, result }) => (
+        <li><a class="text-link" href={`/projects/${slug}/`}>{name}</a> · {result}</li>
+      ))}</ul>
+    </section>
+    <section>
+      <h2>Recognition</h2>
+      <ul>{recognition.map(({ name, detail }) => <li><strong>{name}</strong> · {detail}</li>)}</ul>
+    </section>
+  </div>
+</SectionLayout>

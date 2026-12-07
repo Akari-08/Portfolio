@@ -1,0 +1,28 @@
+---
+import SectionLayout from '../../layouts/SectionLayout.astro';
+import { projects } from '../../content/portfolio';
+
+export function getStaticPaths() {
+  return projects.map((project) => ({ params: { slug: project.slug }, props: { project } }));
+}
+
+const { project } = Astro.props;
+---
+
+<SectionLayout title={project.name} theme="projects" back={{ href: '/projects/', label: 'Projects' }} description={project.summary}>
+  <p class="section-eyebrow" slot="eyebrow">{project.field} · {project.result}</p>
+  <div class="content-stack">
+    <p class="lead">{project.summary}</p>
+    <section>
+      <h2>My contribution</h2>
+      <p>{project.contribution}</p>
+    </section>
+    <section>
+      <h2>Result</h2>
+      <p>{project.context}</p>
+      {project.links.map(({ label, href }) => (
+        <a class="text-link" href={href}>{label}<span class="arrow-icon" aria-hidden="true"></span></a>
+      ))}
+    </section>
+  </div>
+</SectionLayout>

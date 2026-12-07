@@ -1,0 +1,33 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import TileArtwork from '../features/board/TileArtwork.astro';
+import '../styles/sections.css';
+
+interface Props {
+  title: string;
+  theme: 'about' | 'projects' | 'experience' | 'contact' | 'resume';
+  back?: { href: string; label: string };
+  description?: string;
+}
+
+const { title, theme, back = { href: '/', label: 'Board' }, description } = Astro.props;
+const projectsHero = theme === 'projects' && Astro.url.pathname.replace(/\/$/, '') === '/projects';
+const cardArtwork = theme === 'about' || theme === 'experience' || theme === 'contact' ? theme : undefined;
+---
+
+<BaseLayout title={title} description={description}>
+  <main class:list={['section-page', `section--${theme}`]}>
+    <header class="section-hero" data-projects-hero={projectsHero ? '' : undefined} data-motion-hero={projectsHero ? 'projects' : cardArtwork}>
+      <slot name="art" />
+      {cardArtwork && <TileArtwork kind={cardArtwork} />}
+      <div class="section-width section-hero-inner">
+        <a class="back-link" href={back.href}><span aria-hidden="true">←</span> {back.label}</a>
+        <slot name="eyebrow" />
+        <h1>{title}</h1>
+      </div>
+    </header>
+    <div class="section-width section-content">
+      <slot />
+    </div>
+  </main>
+</BaseLayout>

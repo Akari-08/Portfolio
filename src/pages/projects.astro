@@ -1,5 +1,22 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import SectionLayout from '../layouts/SectionLayout.astro';
+import PointCloud from '../features/projects/PointCloud.astro';
+import { projects } from '../content/portfolio';
 ---
 
-<BaseLayout title="Projects" />
+<SectionLayout title="Projects" theme="projects" description="Selected engineering projects by Ahmad Abrar.">
+  <PointCloud slot="art" live />
+  <ul class="project-list">
+    {projects.map((project) => (
+      <li>
+        <a class="project-row" href={`/projects/${project.slug}/`}>
+          <span>
+            <strong>{project.name}</strong>
+            <small>{project.field} · {project.result}</small>
+          </span>
+          <span class="arrow-icon" aria-hidden="true"></span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</SectionLayout>

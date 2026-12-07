@@ -1,0 +1,272 @@
+---
+import PointCloud from '../projects/PointCloud.astro';
+import TileArtwork from './TileArtwork.astro';
+import { profile } from '../../content/portfolio';
+
+const cards = [
+  { id: 'about', title: 'About me' },
+  { id: 'projects', title: 'Projects' },
+  { id: 'experience', title: 'Experience' },
+  { id: 'contact', title: 'Contact' },
+] as const;
+---
+
+<main class="board-page">
+  <header class="board-header">
+    <div>
+      <h1>{profile.name}</h1>
+      <p>{profile.subtitle}</p>
+    </div>
+    <a class="resume-link" href="/resume/">
+      Résumé <span class="arrow-icon" aria-hidden="true"></span>
+    </a>
+  </header>
+
+  <nav aria-label="Portfolio">
+    <portfolio-board class="board">
+      {cards.map(({ id, title }) => (
+        <div class:list={['tile', `tile--${id}`]} data-tile={id}>
+          <a class="tile-link" href={`/${id}/`} data-motion-card={id}>
+            {id === 'projects' ? <PointCloud /> : <TileArtwork kind={id} />}
+            <span class="tile-title">{title}</span>
+            <span class="arrow-icon tile-arrow" aria-hidden="true"></span>
+          </a>
+          <button class="grip" type="button" aria-label={`Move ${title} card`} aria-describedby="board-move-help">
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+          </button>
+        </div>
+      ))}
+    </portfolio-board>
+    <span class="visually-hidden" id="board-move-help">Use the arrow keys to move a card. Press Escape to reset its position.</span>
+  </nav>
+</main>
+
+<style>
+  .board-page {
+    min-height: 100svh;
+    overflow: clip;
+    padding: clamp(30px, 3.62vw, 66px) 0 clamp(40px, 7vw, 106px);
+    background-color: #131416;
+    background-image:
+      radial-gradient(circle, #82768840 1.48px, transparent 1.94px),
+      radial-gradient(ellipse at 51% 40%, #121315 35%, #151619 100%);
+    background-size: clamp(24px, 2.18vw, 36px) clamp(24px, 2.18vw, 36px), cover;
+    background-position: 8px 6px, center;
+  }
+
+  .board-header {
+    display: flex;
+    width: var(--shell);
+    margin-inline: auto;
+    justify-content: space-between;
+    align-items: start;
+    gap: 16px;
+  }
+
+  .board-header h1 {
+    font-size: clamp(1.85rem, 2.7vw, 3.15rem);
+    font-weight: 800;
+    letter-spacing: -0.032em;
+    line-height: 1.16;
+  }
+
+  .board-header p {
+    margin-top: 0.08em;
+    color: #eee4de;
+    font-size: clamp(0.94rem, 1.51vw, 1.7rem);
+    font-weight: 550;
+    line-height: 1.5;
+  }
+
+  .resume-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55em;
+    margin-top: 0.08em;
+    padding: 0.16em 0;
+    font-size: clamp(1rem, 1.73vw, 1.85rem);
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .resume-link:hover { color: var(--teal); }
+
+  .board {
+    position: relative;
+    display: block;
+    isolation: isolate;
+    width: min(77vw, 1280px);
+    margin: clamp(30px, 3.4vw, 56px) auto 0;
+    aspect-ratio: 1182 / 724;
+  }
+
+  .tile {
+    --x: 0%;
+    --y: 0%;
+    --edge: #7f697b;
+    --edge-active: #dab1cf;
+    --radius: clamp(24px, 3.25vw, 57px);
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: var(--width);
+    height: var(--height);
+    z-index: var(--tile-layer, 0);
+    border-radius: var(--radius);
+    translate: var(--move-x, 0px) var(--move-y, 0px);
+    user-select: none;
+  }
+
+  .tile:focus-within,
+  .tile[data-dragging] { z-index: calc(var(--tile-layer, 0) + 1000); }
+
+  .tile[data-dragging], .tile[data-dragging] .tile-link { cursor: grabbing; }
+
+  .tile--about {
+    --y: 9%;
+    --width: 37.8%;
+    --height: 40.5%;
+    --radius: clamp(23px, 2.85vw, 52px);
+    --surface: radial-gradient(ellipse at 91% 78%, #4d3651, #342836 49%, #393044 100%);
+  }
+
+  .tile--projects {
+    --x: 42.55%;
+    --width: 57.45%;
+    --height: 60.1%;
+    --edge: #6ccbb9;
+    --edge-active: #94f7d8;
+    --surface: radial-gradient(ellipse at 28% -20%, #06343a, #031c23 62%, #031317);
+  }
+
+  .tile--experience {
+    --x: 5.1%;
+    --y: 63.7%;
+    --width: 40.45%;
+    --height: 36.3%;
+    --edge: #8295a5;
+    --edge-active: #c2dcea;
+    --radius: clamp(23px, 2.9vw, 51px);
+    --surface: radial-gradient(ellipse at 81% 76%, #38424b, #23323e 57%, #1c2833);
+  }
+
+  .tile--contact {
+    --x: 53%;
+    --y: 73.45%;
+    --width: 36%;
+    --height: 26.55%;
+    --edge: #8c7a83;
+    --edge-active: #e1c6cc;
+    --radius: clamp(23px, 2.7vw, 49px);
+    --surface: radial-gradient(ellipse at 91% 60%, #53404a, #382d37 65%, #3c303a);
+  }
+
+  .tile-link {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    isolation: isolate;
+    border: 1px solid var(--edge);
+    border-radius: inherit;
+    background: var(--surface);
+    box-shadow: 0 14px 30px -16px #000a, inset 0 1px 1px #ffffff12;
+    transition: border-color 200ms ease, box-shadow 200ms ease;
+  }
+
+  .tile-link:hover, .tile-link:focus-visible {
+    border-color: var(--edge-active);
+    box-shadow: 0 14px 30px -12px #000b, inset 0 1px 1px #ffffff24;
+  }
+
+  .tile-title {
+    position: absolute;
+    top: 27%;
+    left: 7.5%;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.85em;
+    max-width: 88%;
+    font-size: clamp(1.8rem, 3.45vw, 3.8rem);
+    font-weight: 800;
+    letter-spacing: -0.042em;
+    line-height: 1.1;
+    text-shadow: 0 3px 12px #08051054;
+  }
+
+  .tile--projects .tile-title { top: 21.5%; left: 6.7%; font-size: clamp(2.3rem, 4.65vw, 5rem); }
+  .tile--experience .tile-title { left: 8.15%; top: 25%; }
+  .tile--contact .tile-title { left: 9.8%; top: 34%; }
+  .tile-link :global(.art--about) { width: 47%; height: 58%; right: 5%; bottom: 6%; }
+  .tile-link :global(.art--experience) { width: 52%; height: 44%; right: 5%; bottom: 9%; }
+  .tile-link :global(.art--contact) { width: 38%; height: 78%; right: 4%; bottom: 6%; }
+
+  .tile-arrow {
+    position: absolute;
+    top: clamp(14px, 1.65vw, 29px);
+    right: clamp(18px, 1.9vw, 34px);
+    font-size: clamp(1rem, 1.66vw, 1.9rem);
+    transition: translate 200ms ease;
+  }
+
+  .tile--projects .tile-arrow { top: 7.2%; right: 5.1%; }
+  .tile-link:hover .tile-arrow { translate: 2px -2px; }
+
+  .grip {
+    position: absolute;
+    z-index: 1;
+    top: max(12px, 6%);
+    left: max(10px, 5.4%);
+    display: none;
+    width: 44px;
+    height: 42px;
+    padding: 11px 8px;
+    grid-template-columns: repeat(3, clamp(3px, 0.38vw, 6px));
+    grid-template-rows: repeat(2, clamp(3px, 0.38vw, 6px));
+    justify-content: center;
+    align-content: center;
+    gap: clamp(3px, 0.42vw, 6px);
+    border: 0;
+    border-radius: 9px;
+    background: none;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .board[data-drag-ready] .grip { display: grid; }
+  .tile--projects .grip { top: 5.4%; left: 5.2%; }
+  .tile--contact .grip { top: 5.4%; left: 6.1%; }
+  .grip:hover { background: #ffffff12; }
+  .grip span { border-radius: 50%; background: #f8e9e2; }
+  .tile[data-dragging] .grip { cursor: grabbing; }
+
+  @media (min-width: 861px) and (max-height: 800px) {
+    .board { width: min(77vw, 1280px, 134svh); }
+  }
+
+  @media (max-width: 860px) {
+    .board-header, .board { width: min(90vw, 610px); }
+    .board { display: grid; gap: 18px; aspect-ratio: auto; }
+    .tile { position: relative; inset: auto; width: 100%; height: auto; }
+    .tile--about, .tile--experience { aspect-ratio: 2.05; }
+    .tile--projects { aspect-ratio: 1.55; }
+    .tile--contact { aspect-ratio: 2.65; }
+    .tile-title { left: 7%; top: 35%; }
+    .tile--projects .tile-title { top: 24%; }
+    .tile--experience .tile-title { top: 33%; }
+    .tile--contact .tile-title { left: 7%; }
+    .grip, .tile--projects .grip, .tile--contact .grip { top: 6px; left: 9px; }
+    .tile-arrow { top: 16px; right: 19px; }
+  }
+
+  @media (max-width: 430px) {
+    .board-header { gap: 10px; }
+    .board-header p { max-width: 210px; }
+    .resume-link { margin-top: 0.3em; }
+  }
+</style>
+
+<script>
+  import './board-movement';
+</script>

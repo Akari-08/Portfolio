@@ -1,5 +1,17 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import SectionLayout from '../layouts/SectionLayout.astro';
 ---
 
-<BaseLayout title="About me" />
+<SectionLayout title="About me" theme="about">
+  <div class="content-stack">
+    <p class="lead">I’m Ahmad, an engineering student at the University of Alberta. I build software that helps people make sense of what their devices, cameras, and sensors observe.</p>
+    <section>
+      <h2>What I work on</h2>
+      <p>My projects span computer vision, robotics, and cybersecurity. I also work on the airframe subteam of the University of Alberta Aerial Robotics Group, where I design parts in SolidWorks.</p>
+    </section>
+    <section>
+      <h2>Outside the lab</h2>
+      <p>I’ve led and mentored junior air cadets and tutored middle-school students in math, science, and French.</p>
+    </section>
+  </div>
+</SectionLayout>

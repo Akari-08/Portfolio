@@ -1,5 +1,15 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import SectionLayout from '../layouts/SectionLayout.astro';
+import { profile } from '../content/portfolio';
 ---
 
-<BaseLayout title="Contact" />
+<SectionLayout title="Contact" theme="contact">
+  <div class="content-stack">
+    <section>
+      <p class="lead">{profile.location}</p>
+      <a class="text-link" href={`mailto:${profile.email}`}>{profile.email}<span class="arrow-icon" aria-hidden="true"></span></a>
+      <a class="text-link" href={profile.linkedin}>LinkedIn<span class="arrow-icon" aria-hidden="true"></span></a>
+      <a class="text-link" href={profile.github}>GitHub<span class="arrow-icon" aria-hidden="true"></span></a>
+    </section>
+  </div>
+</SectionLayout>

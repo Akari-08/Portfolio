@@ -1,24 +1,32 @@
 ---
+import { ClientRouter } from 'astro:transitions';
+import '@fontsource-variable/manrope';
+import '../styles/global.css';
+import '../styles/tile-art.css';
+import { profile } from '../content/portfolio';
+
 interface Props {
   title?: string;
+  description?: string;
 }
 
-const { title } = Astro.props;
-const siteName = 'Ahmad Abrar';
+const { title, description = 'Engineering, software, and selected work by Ahmad Abrar.' } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" transition:animate="none">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title ? `${title} · ${siteName}` : siteName}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#131416" />
+    <title>{title ? `${title} · ${profile.name}` : profile.name}</title>
+    <ClientRouter fallback="swap" />
   </head>
   <body>
-    <main>
-      {title && <a href="/">Board</a>}
-      <h1>{title ?? siteName}</h1>
-      <slot />
-    </main>
+    <slot />
+    <script>
+      import '../features/transitions/tile-transition';
+    </script>
   </body>
 </html>

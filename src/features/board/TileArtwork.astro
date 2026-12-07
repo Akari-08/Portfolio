@@ -1,0 +1,37 @@
+---
+interface Props {
+  kind: 'about' | 'experience' | 'contact';
+}
+
+const { kind } = Astro.props;
+---
+
+<span class:list={['tile-art', `art--${kind}`]} data-tile-art aria-hidden="true">
+  {kind === 'about' && (
+    <span class="bubble-stage">
+      <span class="bubble bubble--echo"></span>
+      <span class="bubble bubble--voice"><i></i><i></i><i></i></span>
+      <span class="bubble-spark bubble-spark--top"></span>
+      <span class="bubble-spark bubble-spark--side"></span>
+    </span>
+  )}
+  {kind === 'experience' && (
+    <span class="track-stage">
+      <span class="track-grid"></span>
+      {Array.from({ length: 3 }, () => (
+        <span class="track-line"><i></i></span>
+      ))}
+    </span>
+  )}
+  {kind === 'contact' && (
+    <span class="mail-stage">
+      <span class="mail-envelope">
+        <span class="mail-pocket"></span>
+        <span class="mail-letter"><i></i><i></i><i></i></span>
+        <span class="mail-face"></span>
+        <span class="mail-flap"></span>
+        <span class="mail-seal"></span>
+      </span>
+    </span>
+  )}
+</span>

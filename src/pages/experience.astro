@@ -1,5 +1,20 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import SectionLayout from '../layouts/SectionLayout.astro';
+import { experience, recognition } from '../content/portfolio';
 ---
 
-<BaseLayout title="Experience" />
+<SectionLayout title="Experience" theme="experience">
+  <div class="content-stack">
+    <section>
+      <p class="detail">{experience.dates}</p>
+      <h2>{experience.title}</h2>
+      <p>{experience.organization} · {experience.location}</p>
+      <p>{experience.summary}</p>
+      <ul>{experience.highlights.map((highlight) => <li>{highlight}</li>)}</ul>
+    </section>
+    <section>
+      <h2>Selected recognition</h2>
+      <ul>{recognition.map(({ name, detail }) => <li><strong>{name}</strong> · {detail}</li>)}</ul>
+    </section>
+  </div>
+</SectionLayout>
