@@ -70,7 +70,7 @@ export function createRibbonFlight(source: FieldBox) {
     const endScale = fieldScale(destination.width);
     const pulse = Math.sin(Math.PI * progress);
     physics.advance(performance.now(), currentPointer(), pulse);
-    const moved = { x: 0, y: 0, glow: 0 };
+    const moved = { x: 0, y: 0, glow: 0, opacity: 1 };
     for (const point of points) {
       const { index, grain, random, phase, across, offset, dust, layer, tint } = point;
       const delay = random * 0.11 + (across + 0.51) * 0.082;
@@ -102,7 +102,7 @@ export function createRibbonFlight(source: FieldBox) {
       dots[offset + 6] = point.blue + (tint[2] - point.blue) * tone;
       const edge = dust ? depart * (1 - settle) * pulse : point.inside ? 1 : depart * (1 - settle);
       const brilliance = dust ? 0.26 + 0.62 * random : grain.opacity;
-      dots[offset + 7] = Math.min(1, brilliance * edge * (1 + pulse * (0.25 + random * 0.65) + moved.glow * 0.65));
+      dots[offset + 7] = Math.min(1, brilliance * edge * (1 + pulse * (0.25 + random * 0.65) + moved.glow * 0.48)) * moved.opacity;
     }
     paint(dots);
   }

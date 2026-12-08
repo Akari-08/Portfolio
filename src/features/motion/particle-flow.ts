@@ -1,13 +1,19 @@
 import type { PointerField } from './pointer';
 import { VelocityGrid } from './velocity-grid';
 
-export interface MovingPoint { x: number; y: number; glow: number }
+export interface MovingPoint { x: number; y: number; glow: number; opacity: number }
+
+const fadeOut = 0.32;
+const fadeIn = 0.44;
+
+function fade(fraction: number) {
+  return fraction * fraction * (3 - 2 * fraction);
+}
 
 export class ParticleFlow {
   readonly #offsetX: Float32Array;
   readonly #offsetY: Float32Array;
-  readonly #velocityX: Float32Array;
-  readonly #velocityY: Float32Array;
+  readonly #timeLeft: Float32Array;
   readonly #current = { x: 0, y: 0 };
   #grid?: VelocityGrid;
   #width = 0;
@@ -16,15 +22,14 @@ export class ParticleFlow {
   #previous?: { x: number; y: number };
   #lastFrame = 0;
   #dt = 0;
-  #damping = 1;
-  #particleActivity = 0;
+  #hasDrifters = false;
+  #hasCurrent = false;
   #moving = false;
 
   constructor(particles: number) {
     this.#offsetX = new Float32Array(particles);
     this.#offsetY = new Float32Array(particles);
-    this.#velocityX = new Float32Array(particles);
-    this.#velocityY = new Float32Array(particles);
+    this.#timeLeft = new Float32Array(particles);
   }
 
   get moving() { return this.#moving; }
@@ -47,57 +52,77 @@ export class ParticleFlow {
     const dt = (this.#lastFrame ? Math.min(42, Math.max(0, now - this.#lastFrame)) : 16.67) / 1000;
     this.#lastFrame = now;
     this.#dt = dt;
-    this.#damping = Math.exp(-dt * 7.0);
     const previous = this.#previous;
     this.#previous = pointer && { x: pointer.x, y: pointer.y };
     const dx = pointer ? pointer.x - (previous?.x ?? pointer.trailX) : 0;
     const dy = pointer ? pointer.y - (previous?.y ?? pointer.trailY) : 0;
     const distance = Math.hypot(dx, dy);
     const strength = (pointer?.strength ?? 0) * gain;
-    if (pointer && distance >= 0.17 && strength > 0.035 && dt > 0) {
-      const speed = Math.min(this.#radius * 8, distance / Math.max(0.008, dt));
-      this.#moving = true;
+    if (pointer && distance >= 0.22 && strength > 0.035 && dt > 0) {
+      const speed = Math.min(this.#radius * 10, distance / Math.max(0.008, dt));
+      this.#hasCurrent = true;
       grid.step(dt, {
         x: pointer.x, y: pointer.y,
         previousX: pointer.x - dx, previousY: pointer.y - dy,
-        velocityX: dx / distance * speed, velocityY: dy / distance * speed,
-        strength,
+        speed, strength,
       });
-    } else if (this.#moving) {
-      const peak = grid.step(dt);
-      if (peak < 0.9 && this.#particleActivity < 0.23) this.reset();
+    } else if (this.#hasCurrent && grid.step(dt) < 4) {
+      grid.reset();
+      this.#hasCurrent = false;
     }
-    this.#particleActivity = 0;
+    this.#moving = this.#hasCurrent || this.#hasDrifters;
+    this.#hasDrifters = false;
     return this.#moving;
   }
 
   move(index: number, restX: number, restY: number, depth: number, result: MovingPoint, gain = 1) {
+    result.x = restX;
+    result.y = restY;
+    result.glow = 0;
+    result.opacity = 1;
     const grid = this.#grid;
-    if (!this.#moving || !grid) {
-      result.x = restX;
-      result.y = restY;
-      result.glow = 0;
+    if (!this.#moving || !grid) return;
+
+    const dt = this.#dt;
+    let timeLeft = this.#timeLeft[index];
+    // Negative time runs the new particle's fade-in at the current source position.
+    if (timeLeft < 0) {
+      timeLeft = Math.min(0, timeLeft + dt);
+      this.#timeLeft[index] = timeLeft;
+      this.#hasDrifters ||= timeLeft < 0;
+      result.opacity = 1 - fade(-timeLeft / fadeIn) * gain;
       return;
     }
 
-    const offsetX = this.#offsetX[index];
-    const offsetY = this.#offsetY[index];
-    grid.sample(restX + offsetX, restY + offsetY, this.#current);
-    const stiffness = 39 - Math.max(0, Math.min(1, depth)) * 11;
-    const coupling = (5.6 + depth * 1.6) * this.#dt;
-    const spring = stiffness * this.#dt;
-    const velocityX = (this.#velocityX[index] + this.#current.x * coupling - offsetX * spring) * this.#damping;
-    const velocityY = (this.#velocityY[index] + this.#current.y * coupling - offsetY * spring) * this.#damping;
-    this.#velocityX[index] = velocityX;
-    this.#velocityY[index] = velocityY;
-    this.#offsetX[index] = offsetX + velocityX * this.#dt;
-    this.#offsetY[index] = offsetY + velocityY * this.#dt;
-    const amplitude = Math.max(Math.abs(this.#offsetX[index]), Math.abs(this.#offsetY[index]));
-    const speed = Math.max(Math.abs(velocityX), Math.abs(velocityY));
-    this.#particleActivity = Math.max(this.#particleActivity, amplitude + speed * 0.04);
+    const x = restX + this.#offsetX[index];
+    const y = restY + this.#offsetY[index];
+    const current = this.#current;
+    grid.sample(x, y, current);
+    if (timeLeft === 0) {
+      if (Math.abs(current.x) + Math.abs(current.y) < 11) return;
+      const variation = (Math.imul(index + 43, 1597334677) >>> 10 & 1023) / 1023;
+      timeLeft = 0.57 + variation * 0.76;
+    } else {
+      timeLeft -= dt;
+    }
+    this.#hasDrifters = true;
+    if (timeLeft <= 0) {
+      this.#timeLeft[index] = -fadeIn;
+      this.#offsetX[index] = this.#offsetY[index] = 0;
+      result.opacity = 1 - gain;
+      return;
+    }
+    this.#timeLeft[index] = timeLeft;
+
+    // Integrate along the shared current. Sample at the midpoint so tracers curve with the eddies.
+    const step = dt * (1 - Math.max(0, Math.min(1, depth)) * 0.24);
+    grid.sample(x + current.x * step * 0.5, y + current.y * step * 0.5, current);
+    this.#offsetX[index] += current.x * step;
+    this.#offsetY[index] += current.y * step;
     result.x = restX + this.#offsetX[index] * gain;
     result.y = restY + this.#offsetY[index] * gain;
-    result.glow = Math.min(1, (Math.abs(velocityX) + Math.abs(velocityY)) / 295) * gain;
+    result.glow = Math.min(1, (Math.abs(current.x) + Math.abs(current.y)) / 260) * gain;
+    result.opacity = 1 - (1 - fade(Math.min(1, timeLeft / fadeOut))) * gain;
   }
 
   reset() {
@@ -105,10 +130,10 @@ export class ParticleFlow {
       this.#grid?.reset();
       this.#offsetX.fill(0);
       this.#offsetY.fill(0);
-      this.#velocityX.fill(0);
-      this.#velocityY.fill(0);
+      this.#timeLeft.fill(0);
     }
     this.#moving = false;
-    this.#particleActivity = 0;
+    this.#hasDrifters = false;
+    this.#hasCurrent = false;
   }
 }

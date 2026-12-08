@@ -106,15 +106,15 @@ export function createRidgePainter(canvas: HTMLCanvasElement) {
     if (!context || !width || !height) return false;
     context.clearRect(0, 0, width, height);
     const moving = physics.advance(time, pointer);
-    const flow = { x: 0, y: 0, glow: 0 };
+    const flow = { x: 0, y: 0, glow: 0, opacity: 1 };
     let lastHue = -1;
 
     for (let index = 0; index < grains.length; index++) {
       const grain = grains[index];
       physics.move(index, grain.x * width, grain.y * height, grain.blur, flow);
       const { x, y } = flow;
-      const radius = grain.radius * scale * (1 + flow.glow * 0.42);
-      context.globalAlpha = Math.min(1, grain.opacity * (1 + flow.glow * 1.24));
+      const radius = grain.radius * scale * (1 + flow.glow * 0.17);
+      context.globalAlpha = Math.min(1, grain.opacity * (1 + flow.glow * 0.57)) * flow.opacity;
       if (grain.blur > 0.15 && brush) {
         context.drawImage(halo, x - radius, y - radius, 2 * radius, 2 * radius);
       } else {

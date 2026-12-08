@@ -24,8 +24,8 @@ export function createLiveRidge(
   geometry.setAttribute('position', new Float32BufferAttribute(grains.flatMap(({ x, y }) => [2 * x - 1, 1 - 2 * y, 0]), 3));
   geometry.setAttribute('tint', new Float32BufferAttribute(grains.flatMap(({ hue }) => grainColors[hue].map((value) => value / 255)), 3));
   geometry.setAttribute('grain', new Float32BufferAttribute(grains.flatMap(({ radius, opacity, blur }) => [radius, opacity, blur]), 3));
-  const displacements = new Float32Array(grains.length * 3);
-  const motion = new BufferAttribute(displacements, 3).setUsage(DynamicDrawUsage);
+  const displacements = new Float32Array(grains.length * 4);
+  const motion = new BufferAttribute(displacements, 4).setUsage(DynamicDrawUsage);
   geometry.setAttribute('motion', motion);
   const physics = new ParticleFlow(grains.length);
 
@@ -39,7 +39,7 @@ export function createLiveRidge(
     vertexShader: `
       attribute vec3 tint;
       attribute vec3 grain;
-      attribute vec3 motion;
+      attribute vec4 motion;
       varying vec3 ink;
       varying vec2 style;
       uniform float sizeScale;
@@ -47,9 +47,9 @@ export function createLiveRidge(
       void main() {
         float push = motion.z;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position + vec3(motion.xy, 0.0), 1.0);
-        gl_PointSize = max(1.0, grain.x * sizeScale * (1.0 + push * 0.42));
+        gl_PointSize = max(1.0, grain.x * sizeScale * (1.0 + push * 0.17));
         ink = mix(tint, vec3(0.73, 1.0, 0.92), push * 0.28);
-        style = vec2(min(1.0, grain.y * (1.0 + push * 1.24)), grain.z);
+        style = vec2(min(1.0, grain.y * (1.0 + push * 0.57)) * (1.0 - motion.w), grain.z);
       }
     `,
     fragmentShader: `
@@ -88,7 +88,7 @@ export function createLiveRidge(
   const observer = new ResizeObserver(resize);
   observer.observe(container);
   let visible = true;
-  const sample = { x: 0, y: 0, glow: 0 };
+  const sample = { x: 0, y: 0, glow: 0, opacity: 1 };
   const paint = (time: number) => {
     if (reducedMotion.matches) {
       update();
@@ -102,10 +102,11 @@ export function createLiveRidge(
         const x = grain.x * width;
         const y = grain.y * height;
         physics.move(index, x, y, grain.blur, sample);
-        const offset = index * 3;
+        const offset = index * 4;
         displacements[offset] = (sample.x - x) * 2 / width;
         displacements[offset + 1] = (y - sample.y) * 2 / height;
         displacements[offset + 2] = sample.glow;
+        displacements[offset + 3] = 1 - sample.opacity;
       }
     } else {
       displacements.fill(0);

@@ -5,8 +5,7 @@ interface Stirrer {
   y: number;
   previousX: number;
   previousY: number;
-  velocityX: number;
-  velocityY: number;
+  speed: number;
   strength: number;
 }
 
@@ -21,10 +20,11 @@ export class VelocityGrid {
   readonly #nextY: Float32Array;
   readonly #pressure: Float32Array;
   readonly #divergence: Float32Array;
+  readonly #curl: Float32Array;
 
   constructor(width: number, height: number, radius: number) {
     this.#radius = radius;
-    this.#cell = Math.max(8, radius / 4.8, width / 64, height / 44);
+    this.#cell = Math.max(6, radius / 7, width / 72, height / 46);
     this.#columns = Math.ceil(width / this.#cell) + 3;
     this.#rows = Math.ceil(height / this.#cell) + 3;
     const count = this.#columns * this.#rows;
@@ -34,6 +34,7 @@ export class VelocityGrid {
     this.#nextY = new Float32Array(count);
     this.#pressure = new Float32Array(count);
     this.#divergence = new Float32Array(count);
+    this.#curl = new Float32Array(count);
   }
 
   sample(x: number, y: number, result: Vector) {
@@ -66,8 +67,8 @@ export class VelocityGrid {
     const nextX = this.#nextX;
     const nextY = this.#nextY;
     const carried = { x: 0, y: 0 };
-    const decay = Math.exp(-dt * 2.7);
-    const mix = Math.min(0.18, dt * 6.8);
+    const decay = Math.exp(-dt * 1.95);
+    const mix = Math.min(0.12, dt * 2.8);
     const travel = dt / cell;
 
     // Backtrack through the previous velocity field, then diffuse some momentum into neighboring cells.
@@ -85,8 +86,9 @@ export class VelocityGrid {
     }
 
     if (tool) this.#stir(dt, tool);
+    this.#preserveEddies(dt);
 
-    // Project into a nearly divergence-free field so a shove fans out and circulates.
+    // Remove the velocity component that would compress or expand the fluid.
     const pressure = this.#pressure;
     const divergence = this.#divergence;
     pressure.fill(0);
@@ -96,7 +98,7 @@ export class VelocityGrid {
         divergence[i] = 0.5 * (nextX[i + 1] - nextX[i - 1] + nextY[i + cols] - nextY[i - cols]);
       }
     }
-    for (let iteration = 0; iteration < 8; iteration++) {
+    for (let iteration = 0; iteration < 12; iteration++) {
       for (let row = 1; row < rows - 1; row++) {
         for (let column = 1; column < cols - 1; column++) {
           const i = row * cols + column;
@@ -116,9 +118,32 @@ export class VelocityGrid {
     return peak;
   }
 
+  #preserveEddies(dt: number) {
+    const cols = this.#columns;
+    const end = (this.#rows - 1) * cols;
+    const curl = this.#curl;
+    const x = this.#nextX;
+    const y = this.#nextY;
+    for (let row = cols; row < end; row += cols) {
+      for (let i = row + 1; i < row + cols - 1; i++) {
+        curl[i] = 0.5 * (y[i + 1] - y[i - 1] - x[i + cols] + x[i - cols]);
+      }
+    }
+    // Vorticity confinement restores small swirls lost during grid interpolation.
+    for (let row = cols; row < end; row += cols) {
+      for (let i = row + 1; i < row + cols - 1; i++) {
+        const gx = Math.abs(curl[i + 1]) - Math.abs(curl[i - 1]);
+        const gy = Math.abs(curl[i + cols]) - Math.abs(curl[i - cols]);
+        const spin = dt * 5.2 * curl[i] / Math.sqrt(gx * gx + gy * gy + 16);
+        x[i] += gy * spin;
+        y[i] -= gx * spin;
+      }
+    }
+  }
+
   #stir(dt: number, tool: Stirrer) {
     const cell = this.#cell;
-    const radius = this.#radius;
+    const radius = this.#radius * 0.82;
     const radiusSquared = radius * radius;
     const left = Math.max(1, Math.floor((Math.min(tool.x, tool.previousX) - radius) / cell + 1));
     const right = Math.min(this.#columns - 2, Math.ceil((Math.max(tool.x, tool.previousX) + radius) / cell + 1));
@@ -126,8 +151,12 @@ export class VelocityGrid {
     const bottom = Math.min(this.#rows - 2, Math.ceil((Math.max(tool.y, tool.previousY) + radius) / cell + 1));
     const travelX = tool.x - tool.previousX;
     const travelY = tool.y - tool.previousY;
-    const distanceSquared = Math.max(1, travelX * travelX + travelY * travelY);
-    const push = Math.min(0.56, dt * 20) * tool.strength;
+    const distanceSquared = travelX * travelX + travelY * travelY;
+    const distance = Math.sqrt(distanceSquared);
+    const axisX = travelX / distance;
+    const axisY = travelY / distance;
+    const speed = tool.speed;
+    const push = (1 - Math.exp(-dt * 23)) * tool.strength;
 
     for (let row = top; row <= bottom; row++) {
       for (let column = left; column <= right; column++) {
@@ -137,10 +166,15 @@ export class VelocityGrid {
         const dx = x - travelX * along;
         const dy = y - travelY * along;
         const weight = Math.max(0, 1 - (dx * dx + dy * dy) / radiusSquared);
-        const amount = weight * weight * push;
+        const lateral = (dy * axisX - dx * axisY) / radius;
+        const forward = (dx * axisX + dy * axisY) / radius;
+        // A forward jet with counterflow on its flanks sheds a pair of rotating wakes.
+        const jet = speed * weight * (weight - 5.2 * lateral * lateral);
+        const wrap = speed * weight * 5.2 * lateral * forward;
+        const amount = weight * push;
         const i = row * this.#columns + column;
-        this.#nextX[i] += (tool.velocityX - this.#nextX[i]) * amount;
-        this.#nextY[i] += (tool.velocityY - this.#nextY[i]) * amount;
+        this.#nextX[i] += (axisX * jet - axisY * wrap - this.#nextX[i]) * amount;
+        this.#nextY[i] += (axisY * jet + axisX * wrap - this.#nextY[i]) * amount;
       }
     }
   }

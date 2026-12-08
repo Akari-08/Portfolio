@@ -38,7 +38,7 @@ export function createDiagramFlight(slug: DiagramSubject, source: DOMRect) {
     const seconds = now / 1000;
     const wave = Math.sin(progress * Math.PI);
     physics.advance(now, currentPointer(), wave);
-    const moved = { x: 0, y: 0, glow: 0 };
+    const moved = { x: 0, y: 0, glow: 0, opacity: 1 };
 
     const stage = (phase: number, lag: number) => {
       const lift = smooth((phase - lag) / (0.59 - lag));
@@ -82,7 +82,7 @@ export function createDiagramFlight(slug: DiagramSubject, source: DOMRect) {
       const x = position.x + px * position.size;
       const y = position.y + py * position.size;
       physics.move(index, x, y, 0.5 + dot.z, moved, wave);
-      context.globalAlpha = Math.min(1, pose.light * (1.16 + moved.glow * 0.67));
+      context.globalAlpha = Math.min(1, pose.light * (1.16 + moved.glow * 0.46)) * moved.opacity;
       context.fillRect(moved.x - radius / 2, moved.y - radius / 2, radius, radius);
     }
     context.globalAlpha = 1;

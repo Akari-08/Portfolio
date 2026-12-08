@@ -4,7 +4,7 @@ An Astro portfolio with five movable cards and a web résumé. About opens a wor
 
 Drag a card anywhere in the visible workspace with a mouse, or use its grip on touch. A focused grip also accepts arrow keys to move the card and Escape to reset it.
 
-With a mouse or hovering pen, the board grid ripples and cursor movement imparts momentum to the Projects particles and the Awards medal. Momentum spreads to nearby dots, and springs ease each dot back into its shape. Pointer effects follow the browser’s reduced-motion preference.
+With a mouse or hovering pen, the board grid ripples and cursor sweeps stir up currents in the Projects particles and the Awards medal. Dots ride the current, fade as they drift, and are replaced by fresh dots that gradually reform the shape. Pointer effects follow the browser’s reduced-motion preference.
 
 ## Local development
 

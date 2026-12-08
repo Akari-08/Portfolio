@@ -49,7 +49,6 @@ const { live = false } = Astro.props;
       let visible = false;
       let loadingLive = false;
       let field: PointerField | undefined;
-      let lastDraw = -Infinity;
 
       const draw = (now: number) => {
         this.#frame = 0;
@@ -59,12 +58,7 @@ const { live = false } = Astro.props;
           painter.draw();
           return;
         }
-        if (now - lastDraw >= 27) {
-          const moving = painter.draw(field, now);
-          lastDraw = now;
-          if (!moving) return;
-        }
-        this.#frame = requestAnimationFrame(draw);
+        if (painter.draw(field, now)) this.#frame = requestAnimationFrame(draw);
       };
 
       const readPointer = (pointer: PointerField | undefined) => {

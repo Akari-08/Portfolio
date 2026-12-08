@@ -2,17 +2,11 @@ import type { ParticleFlow } from '../motion/particle-flow';
 import type { PointerField } from '../motion/pointer';
 import { diagrams, type DiagramDot, type DiagramSubject } from './diagram-shapes';
 
-export interface DiagramView {
-  yaw: number;
-  pitch: number;
-  pointer?: PointerField;
-}
-
 export function diagramScale(width: number, height: number) {
   return Math.min(width * 0.43, height * 0.54);
 }
 
-export function projectDot(project: DiagramSubject, dot: DiagramDot, time: number, view?: DiagramView) {
+export function projectDot(project: DiagramSubject, dot: DiagramDot, time: number) {
   let { x, y, z } = dot;
   let light = dot.light;
   const part = dot.group;
@@ -90,8 +84,6 @@ export function projectDot(project: DiagramSubject, dot: DiagramDot, time: numbe
       break;
   }
 
-  yaw += view?.yaw ?? 0;
-  tilt += view?.pitch ?? 0;
   const cosine = Math.cos(yaw);
   const sine = Math.sin(yaw);
   const depth = z * cosine - x * sine;
@@ -105,21 +97,21 @@ export function projectDot(project: DiagramSubject, dot: DiagramDot, time: numbe
 
 export function paintDiagram(
   context: CanvasRenderingContext2D, project: DiagramSubject, width: number, height: number,
-  time: number, now: number, physics: ParticleFlow, view?: DiagramView,
+  time: number, now: number, physics: ParticleFlow, pointer?: PointerField,
 ) {
   context.clearRect(0, 0, width, height);
   const scale = diagramScale(width, height);
   const { accent, dots } = diagrams[project];
-  physics.advance(now, view?.pointer, 0.85);
-  const moved = { x: 0, y: 0, glow: 0 };
+  physics.advance(now, pointer, 0.85);
+  const moved = { x: 0, y: 0, glow: 0, opacity: 1 };
   context.fillStyle = accent;
   for (const [index, dot] of dots.entries()) {
-    const pose = projectDot(project, dot, time, view);
+    const pose = projectDot(project, dot, time);
     const x = width / 2 + pose.x * scale;
     const y = height / 2 + pose.y * scale;
     physics.move(index, x, y, 0.5 + dot.z, moved);
-    const side = pose.size * Math.max(0.82, Math.min(scale / 43, 2.2)) * (1 + moved.glow * 0.32);
-    context.globalAlpha = Math.min(1, pose.light * (1.16 + moved.glow * 0.68));
+    const side = pose.size * Math.max(0.82, Math.min(scale / 43, 2.2)) * (1 + moved.glow * 0.19);
+    context.globalAlpha = Math.min(1, pose.light * (1.16 + moved.glow * 0.46)) * moved.opacity;
     context.fillRect(moved.x - side / 2, moved.y - side / 2, side, side);
   }
   context.globalAlpha = 1;
