@@ -1,10 +1,18 @@
 :root {
   color-scheme: dark;
-  --background: #131416;
-  --ink: #f3eae3;
-  --muted: #c7bbb4;
-  --teal: #86e8cb;
-  --shell: min(91.5vw, 1440px);
+  --background: #14191c;
+  --panel: #1d272b;
+  --ink: #f1eee5;
+  --muted: #b4bfbc;
+  --teal: #88dfc6;
+  --brass: #eac186;
+  --rose: #e4b6ba;
+  --violet: #d9bbed;
+  --sky: #a4c9e2;
+  --line: color-mix(in srgb, var(--muted) 24%, transparent);
+  --shell: min(calc(100% - clamp(36px, 8vw, 144px)), 1280px);
+  --display: 'Bricolage Grotesque Variable', 'Manrope Variable', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
   font-family: 'Manrope Variable', Manrope, system-ui, sans-serif;
   font-optical-sizing: auto;
   background: var(--background);
@@ -17,7 +25,15 @@
 body { min-width: 0; margin: 0; }
 h1, h2, h3, p, ul { margin: 0; }
 a { color: inherit; text-decoration: none; }
-button { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
+h1, h2, h3 { font-family: var(--display); }
+
+.type-label {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
 
 :focus-visible {
   outline: 2px solid var(--teal);
@@ -34,6 +50,21 @@ button { font: inherit; color: inherit; }
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.skip-link {
+  position: fixed;
+  z-index: 9999;
+  top: 12px;
+  left: 12px;
+  padding: 0.65rem 1rem;
+  transform: translateY(-200%);
+  border-radius: 6px;
+  background: var(--teal);
+  color: var(--background);
+  font-weight: 800;
+}
+
+.skip-link:focus { transform: none; }
 
 .arrow-icon {
   position: relative;

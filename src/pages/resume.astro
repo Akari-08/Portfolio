@@ -4,31 +4,100 @@ import { experience, profile, projects, recognition } from '../content/portfolio
 ---
 
 <SectionLayout title="Résumé" theme="resume" description="Education, experience, and selected work by Ahmad Abrar.">
-  <div class="content-stack">
-    <section>
-      <p class="lead">{profile.name}</p>
-      <p>{profile.subtitle}</p>
-      <a class="text-link" href={`mailto:${profile.email}`}>{profile.email}</a>
-    </section>
-    <section>
-      <h2>Education</h2>
-      <p>University of Alberta · Engineering · Expected graduation 2030</p>
-    </section>
-    <section>
-      <h2>Experience</h2>
-      <p>{experience.title} · {experience.location} · {experience.dates}</p>
-      <ul>{experience.highlights.map((highlight) => <li>{highlight}</li>)}</ul>
-    </section>
-    <section>
-      <h2>Selected projects</h2>
-      <ul>{projects.map(({ name, slug, result }) => (
-        <li><a class="text-link" href={`/projects/${slug}/`}>{name}</a> · {result}</li>
-      ))}</ul>
-    </section>
-    <section>
-      <h2>Recognition</h2>
-      <ul>{recognition.map(({ name, detail }) => <li><strong>{name}</strong> · {detail}</li>)}</ul>
-      <a class="text-link" href="/awards/">All awards<span class="arrow-icon" aria-hidden="true"></span></a>
-    </section>
+  <div class="resume-sheet">
+    <header class="resume-identity">
+      <div>
+        <h2>{profile.name}</h2>
+        <p>{profile.subtitle}</p>
+        <a class="text-link resume-email" href={`mailto:${profile.email}`}>{profile.email}</a>
+      </div>
+      <button type="button" class="resume-print" data-print-resume hidden>Print résumé</button>
+    </header>
+    <div class="resume-body">
+      <section class="resume-entry">
+        <h3>Education</h3>
+        <div>
+          <p><strong>University of Alberta</strong></p>
+          <p>Engineering · Expected graduation 2030</p>
+        </div>
+      </section>
+      <section class="resume-entry">
+        <h3>Experience</h3>
+        <div>
+          <p><strong>{experience.title}</strong></p>
+          <p>{experience.organization} · {experience.location} · {experience.dates}</p>
+          <ul>{experience.highlights.map((highlight) => <li>{highlight}</li>)}</ul>
+        </div>
+      </section>
+      <section class="resume-entry">
+        <h3>Projects</h3>
+        <ul class="resume-items">{projects.map(({ name, slug, result }) => (
+          <li><a class="text-link" href={`/projects/${slug}/`}>{name}</a><span>{result}</span></li>
+        ))}</ul>
+      </section>
+      <section class="resume-entry">
+        <h3>Recognition</h3>
+        <div>
+          <ul class="resume-items">{recognition.map(({ name, detail }) => <li><strong>{name}</strong><span>{detail}</span></li>)}</ul>
+          <a class="text-link resume-awards" href="/awards/">All awards<span class="arrow-icon" aria-hidden="true"></span></a>
+        </div>
+      </section>
+    </div>
   </div>
 </SectionLayout>
+
+<style>
+  .resume-sheet {
+    max-width: 1050px;
+    margin-inline: auto;
+    padding: clamp(16px, 4.2vw, 61px);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--section-accent);
+    border-radius: 16px;
+    background: #1c2529;
+  }
+  .resume-identity { display: flex; justify-content: space-between; align-items: start; gap: 0.85rem 1rem; padding-bottom: clamp(18px, 3.2vw, 42px); }
+  .resume-identity h2 { font-size: clamp(2rem, 5vw, 4.1rem); line-height: 0.97; }
+  .resume-identity p { margin-top: 0.44rem; color: var(--muted); }
+  .resume-email { display: inline-block; margin-top: 0.52rem; color: var(--section-accent); }
+  .resume-print { flex: none; min-height: 44px; padding-inline: 0.8rem; border: 1px solid var(--line); border-radius: 7px; background: transparent; cursor: pointer; font-size: 0.85rem; font-weight: 730; }
+  .resume-print:hover { border-color: var(--section-accent); color: var(--section-accent); }
+  .resume-body { display: grid; }
+  .resume-entry { display: grid; grid-template-columns: minmax(100px, 0.6fr) minmax(0, 2.1fr); align-items: start; gap: 0.8rem clamp(12px, 3vw, 42px); padding-block: clamp(14px, 2vw, 30px); border-top: 1px solid var(--line); }
+  .resume-entry p, .resume-entry li { color: var(--muted); line-height: 1.64; }
+  .resume-entry p strong, .resume-entry li strong, .resume-items a { color: var(--ink); }
+  .resume-entry ul { margin-top: 0.38rem; padding-left: 1.14rem; }
+  .resume-entry .resume-items { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+  .resume-items li { display: grid; grid-template-columns: minmax(0, 1.03fr) minmax(0, 0.97fr); align-items: baseline; gap: 0 0.85rem; }
+  .resume-awards { margin-top: 0.8rem; }
+  @media (max-width: 620px) {
+    .resume-identity { flex-wrap: wrap; }
+    .resume-entry { grid-template-columns: minmax(0, 1fr); }
+    .resume-items li { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media print {
+    :global(html:has(.section--resume)) { color-scheme: light; background: #fff; color: #14191c; }
+    :global(.section--resume) { --ink: #14191c; --muted: #333; --section-accent: #134f46; --line: #aaa; min-height: 0; }
+    :global(.section--resume .section-masthead), :global(.section--resume .section-hero), :global(.skip-link), .resume-print { display: none; }
+    :global(.section--resume .section-content) { width: 100%; padding: 0; }
+    .resume-sheet { max-width: none; padding: 0; border: 0; border-radius: 0; background: #fff; }
+    .resume-identity { padding-bottom: 14pt; }
+    .resume-identity h2 { font-size: 29pt; }
+    .resume-entry { grid-template-columns: 100pt 1fr; gap: 14pt; padding-block: 9pt; }
+    .resume-entry h3 { font-size: 13pt; }
+    .resume-entry p, .resume-entry li, .resume-entry a { font-size: 9pt; }
+    .resume-items li { grid-template-columns: 1fr 1fr; }
+    .resume-entry li { break-inside: avoid; }
+  }
+</style>
+
+<script>
+  const showPrint = () => {
+    const print = document.querySelector<HTMLButtonElement>('[data-print-resume]');
+    if (!print) return;
+    print.hidden = false;
+    print.onclick = () => window.print();
+  };
+  showPrint();
+  document.addEventListener('astro:page-load', showPrint);
+</script>

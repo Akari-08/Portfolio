@@ -4,21 +4,30 @@ import { experience, communityExperience } from '../content/portfolio';
 ---
 
 <SectionLayout title="Experience" theme="experience">
-  <div class="content-stack">
-    <section>
-      <p class="detail">{experience.dates}</p>
-      <h2>{experience.title}</h2>
-      <p>{experience.organization} · {experience.location}</p>
-      <p>{experience.summary}</p>
-      <ul>{experience.highlights.map((highlight) => <li>{highlight}</li>)}</ul>
+  <p class="section-intro" slot="intro">Technical support, cadet leadership, and volunteer teaching.</p>
+  <div class="experience-ledger content-stack">
+    <section class="role-section">
+      <header class="role-index">
+        <h2>Technical experience</h2>
+        <p class="type-label">{experience.dates}</p>
+      </header>
+      <article class="folio-panel internship">
+        <div>
+          <h3>{experience.title}</h3>
+          <p class="internship-placement">{experience.organization} · {experience.location}</p>
+        </div>
+        <p>{experience.summary}</p>
+        <ul>{experience.highlights.map((highlight) => <li>{highlight}</li>)}</ul>
+      </article>
     </section>
-    <section>
-      <h2>Leadership and volunteering</h2>
+    <section class="role-section">
+      <header class="role-index"><h2>Leadership and volunteering</h2></header>
       <div class="community-entries">
         {communityExperience.map(({ title, role, dates, detail }) => (
-          <article>
+          <article class="record">
+            {dates && <p class="record-meta">{dates}</p>}
             <h3>{title}</h3>
-            <p class="community-role">{role}{dates && ` · ${dates}`}</p>
+            <p class="community-role">{role}</p>
             <p>{detail}</p>
           </article>
         ))}
@@ -28,8 +37,22 @@ import { experience, communityExperience } from '../content/portfolio';
 </SectionLayout>
 
 <style>
-  .community-entries { display: grid; gap: 1.35rem; }
-  .community-entries article { display: grid; gap: 0.2rem; }
-  .community-entries h3 { font-size: 1.17rem; }
-  .community-entries .community-role { font-size: 0.92rem; color: var(--section-accent); }
+  .experience-ledger { gap: clamp(35px, 6.6vw, 92px); }
+  .experience-ledger > .role-section {
+    display: grid;
+    grid-template-columns: minmax(180px, 0.58fr) minmax(0, 1.72fr);
+    gap: clamp(18px, 5.5vw, 76px);
+  }
+  .role-index { border-top: 1px solid var(--line); padding-top: 1rem; }
+  .role-index .type-label { margin-top: 0.6rem; color: var(--section-accent); font-size: 0.75rem; }
+  .internship { border-inline-start: 3px solid var(--section-accent); background: linear-gradient(135deg, #26333b, #1d262d); }
+  .internship h3 { font-size: clamp(1.65rem, 3.8vw, 3.2rem); letter-spacing: -0.042em; }
+  .internship .internship-placement { margin-top: 0.3rem; color: var(--section-accent); font-size: 0.95rem; }
+  .community-entries { display: grid; }
+  .community-entries .community-role { color: var(--ink); font-size: 0.92rem; }
+  .community-entries .record { gap: 0.32rem; }
+  .community-entries .record > :last-child { margin-top: 0.25rem; }
+  @media (max-width: 720px) {
+    .experience-ledger > .role-section { grid-template-columns: minmax(0, 1fr); }
+  }
 </style>

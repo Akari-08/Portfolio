@@ -2,23 +2,110 @@
 import SectionLayout from '../layouts/SectionLayout.astro';
 import PointCloud from '../features/projects/PointCloud.astro';
 import DotDiagram from '../features/projects/DotDiagram.astro';
+import { diagrams } from '../features/projects/diagram-shapes';
 import { projects } from '../content/portfolio';
 ---
 
 <SectionLayout title="Projects" theme="projects" description="Engineering and software projects by Ahmad Abrar.">
   <PointCloud slot="art" live />
+  <p class="section-intro" slot="intro">Robotics, computer vision, and software built around real-world signals.</p>
+  <div class="index-heading">
+    <h2>Project index</h2>
+    <p class="type-label">{projects.length} case studies</p>
+  </div>
   <ul class="project-list">
-    {projects.map((project) => (
-      <li>
-        <a class="project-row" href={`/projects/${project.slug}/`} data-project-row={project.slug} data-pointer-surface="project">
-          <span>
-            <strong>{project.name}</strong>
-            <small>{project.field} · {project.result}</small>
-          </span>
-          <DotDiagram shape={project.slug} />
-          <span class="arrow-icon" aria-hidden="true"></span>
+    {projects.map((project, index) => (
+      <li class:list={{ 'featured-project': index === 0 }}>
+        <a class="project-row" href={`/projects/${project.slug}/`} data-project-row={project.slug} data-pointer-surface="project"
+          aria-labelledby={`project-title-${project.slug}`} style={{ '--diagram-ink': diagrams[project.slug].accent }}>
+          <div class="project-label">
+            <p class="type-label project-field">{project.field}</p>
+            <strong id={`project-title-${project.slug}`}>{project.name}</strong>
+            {index === 0 && <p class="project-summary">{project.summary}</p>}
+            <p class="project-result">{project.result}</p>
+          </div>
+          <div class="project-visual"><DotDiagram shape={project.slug} /></div>
+          <span class="project-open"><span class="arrow-icon" aria-hidden="true"></span></span>
         </a>
       </li>
     ))}
   </ul>
 </SectionLayout>
+
+<style>
+  .index-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: clamp(16px, 2.4vw, 31px); }
+  .index-heading p { color: var(--muted); text-align: right; }
+  .project-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0; list-style: none; }
+  .featured-project { grid-column: 1 / -1; }
+  .project-row {
+    --pointer-tint: var(--diagram-ink);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(96px, 33%) auto;
+    align-items: center;
+    gap: clamp(5px, 1.3vw, 20px);
+    min-height: 145px;
+    height: 100%;
+    padding: clamp(14px, 2vw, 26px);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: linear-gradient(120deg, #1d272b, #1a2126);
+    transition: border-color 180ms ease;
+  }
+  .project-row:hover, .project-row:focus-visible { border-color: var(--diagram-ink); }
+  .featured-project .project-row {
+    grid-template-columns: minmax(0, 1fr) minmax(180px, 46%) auto;
+    min-height: 250px;
+    padding: clamp(18px, 3.1vw, 45px);
+    background: radial-gradient(ellipse at 80% 55%, #173b3f, #1c2c30 54%, #1b2529);
+    border-color: color-mix(in srgb, var(--diagram-ink), transparent 66%);
+  }
+  .featured-project .project-row:hover, .featured-project .project-row:focus-visible { border-color: var(--diagram-ink); }
+  .project-label { display: grid; gap: 0.34rem; min-width: 0; }
+  .project-field { color: var(--diagram-ink); }
+  .project-row strong {
+    font-family: var(--display);
+    font-size: clamp(1.18rem, 2.05vw, 1.83rem);
+    font-weight: 690;
+    line-height: 1.03;
+    letter-spacing: -0.044em;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+  .featured-project strong { font-size: clamp(2.1rem, 5.5vw, 5rem); }
+  .project-summary { max-width: 31ch; margin-block: 0.28rem; color: var(--ink); font-size: clamp(0.91rem, 1.3vw, 1.09rem); line-height: 1.55; }
+  .project-result { color: var(--muted); font-size: 0.85rem; line-height: 1.35; }
+  .featured-project .project-result { color: var(--diagram-ink); }
+  .project-visual {
+    display: grid;
+    align-items: center;
+    pointer-events: none;
+    height: clamp(72px, 8vw, 106px);
+    background: radial-gradient(circle, color-mix(in srgb, var(--diagram-ink), transparent 84%) 0.8px, transparent 1.2px) center / 13px 13px;
+    mask-image: radial-gradient(ellipse, #000 55%, transparent 100%);
+  }
+  .project-visual :global(.dot-diagram) { width: 100%; height: 100%; }
+  .featured-project .project-visual { height: clamp(140px, 15vw, 218px); }
+  .project-open {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    color: var(--diagram-ink);
+  }
+
+  @media (max-width: 860px) {
+    .project-row { grid-template-columns: minmax(0, 1fr) minmax(64px, 28%) auto; }
+    .project-open { width: 32px; height: 32px; }
+  }
+  @media (max-width: 680px) {
+    .project-list { grid-template-columns: minmax(0, 1fr); }
+    .project-row { min-height: 108px; padding: 14px; gap: 7px; }
+    .featured-project .project-row { grid-template-columns: minmax(0, 1fr) minmax(62px, 26%) auto; min-height: 190px; padding: clamp(13px, 3.5vw, 21px); }
+    .featured-project strong { font-size: clamp(1.5rem, 6.6vw, 2.65rem); }
+    .featured-project .project-visual { height: clamp(80px, 22vw, 132px); }
+    .project-result { font-size: 0.77rem; }
+    .project-field { font-size: 0.66rem; }
+  }
+</style>

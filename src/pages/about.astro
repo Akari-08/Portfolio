@@ -3,15 +3,37 @@ import SectionLayout from '../layouts/SectionLayout.astro';
 ---
 
 <SectionLayout title="About me" theme="about">
-  <div class="content-stack">
-    <p class="lead">I’m Ahmad, an engineering student at the University of Alberta. I build software that helps people make sense of what their devices, cameras, and sensors observe.</p>
-    <section>
-      <h2>What I work on</h2>
-      <p>My projects span computer vision, robotics, and cybersecurity. I also work on the airframe subteam of the University of Alberta Aerial Robotics Group, where I design parts in SolidWorks.</p>
-    </section>
-    <section>
-      <h2>Outside the lab</h2>
-      <p>I’ve led and mentored junior air cadets and tutored middle-school students in math, science, and French.</p>
-    </section>
+  <div class="folio-layout">
+    <div class="content-stack">
+      <p class="lead">I’m Ahmad, an engineering student at the University of Alberta. I build software that helps people make sense of what their devices, cameras, and sensors observe.</p>
+      <section class="about-entry">
+        <h2>What I work on</h2>
+        <p>My projects span computer vision, robotics, and cybersecurity. I also work on the airframe subteam of the University of Alberta Aerial Robotics Group, where I design parts in SolidWorks.</p>
+        <a class="text-link" href="/projects/">Explore my projects <span class="arrow-icon" aria-hidden="true"></span></a>
+      </section>
+      <section class="about-entry">
+        <h2>Outside the lab</h2>
+        <p>I’ve led and mentored junior air cadets and tutored middle-school students in math, science, and French.</p>
+        <a class="text-link" href="/experience/">See my experience <span class="arrow-icon" aria-hidden="true"></span></a>
+      </section>
+    </div>
+    <aside class="folio-panel about-facts">
+      <h2>At a glance</h2>
+      <dl>
+        <div><dt class="type-label">Education</dt><dd>Engineering<br />University of Alberta</dd></div>
+        <div><dt class="type-label">Design team</dt><dd>Aerial Robotics Group<br />Airframe subteam</dd></div>
+      </dl>
+      <a class="text-link" href="/resume/">Read my résumé <span class="arrow-icon" aria-hidden="true"></span></a>
+    </aside>
   </div>
 </SectionLayout>
+
+<style>
+  .about-entry { border-top: 1px solid var(--line); padding-top: clamp(14px, 2.2vw, 28px); }
+  .about-entry .text-link { margin-top: 0.3rem; }
+  .about-facts { background: linear-gradient(145deg, #2b2631, #231f2a); }
+  .about-facts dl { display: grid; gap: 1rem; margin: 0; }
+  .about-facts dt { color: var(--section-accent); }
+  .about-facts dd { margin: 0.25rem 0 0; line-height: 1.6; }
+  .about-facts dl div { border-top: 1px solid var(--line); padding-top: 0.85rem; }
+</style>

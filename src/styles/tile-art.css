@@ -339,4 +339,5 @@
 .flight-veil { inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 42%, #34242e, #1e171d 72%); }
 [data-flight-source] > .tile-art,
 [data-flight-source] > portfolio-ridge,
-[data-flight-source] > project-diagram { visibility: hidden; }
+[data-flight-source] > project-diagram,
+[data-flight-source] > .project-visual { visibility: hidden; }

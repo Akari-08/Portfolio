@@ -38,7 +38,7 @@
       const draw = (pointer: PointerField | undefined) => {
         context.clearRect(0, 0, width, height);
         if (!pointer) {
-          context.fillStyle = '#82768840';
+          context.fillStyle = '#9cafb342';
           context.fill(rest);
           return;
         }
@@ -61,12 +61,12 @@
           const push = pressure(dx, dy, radiusSquared, pointer.strength);
           const x = gridX + (dx * 0.26 - dy * 0.09 + waveX * 0.28) * push;
           const y = gridY + (dy * 0.26 + dx * 0.09 + waveY * 0.28) * push;
-          const dotSize = 1.52 + push * 1.08;
+          const dotSize = 1.04 + push * 1.23;
           const layer = layers[Math.min(3, Math.floor(push * 4.8))];
           layer.moveTo(x + dotSize, y);
           layer.arc(x, y, dotSize, 0, Math.PI * 2);
         });
-        const colors = ['#82768840', '#969ba664', '#a9c4c695', '#b9e9dea9'];
+        const colors = ['#9cafb342', '#969ba664', '#a9c4c695', '#b9e9dea9'];
         layers.forEach((layer, index) => {
           context.fillStyle = colors[index];
           context.fill(layer);
@@ -91,8 +91,8 @@
         context.setTransform(ratio, 0, 0, ratio, 0, 0);
         rest = new Path2D();
         dots((x, y) => {
-          rest.moveTo(x + 1.52, y);
-          rest.arc(x, y, 1.52, 0, Math.PI * 2);
+          rest.moveTo(x + 1.04, y);
+          rest.arc(x, y, 1.04, 0, Math.PI * 2);
         });
         draw(localPointer(latest, bounds, 126));
         this.dataset.ready = '';

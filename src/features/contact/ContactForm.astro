@@ -1,12 +1,12 @@
-<section class="contact-form-panel" data-pointer-surface="form" aria-labelledby="contact-form-title">
+<section class="contact-form-panel folio-panel" data-pointer-surface="form" aria-labelledby="contact-form-title">
   <h2 id="contact-form-title">Send a message</h2>
   <portfolio-contact>
     <form action="/api/contact" method="post">
-      <div class="contact-field">
+      <div class="contact-field contact-name">
         <label for="contact-name">Name</label>
         <input id="contact-name" name="name" autocomplete="name" maxlength="100" required />
       </div>
-      <div class="contact-field">
+      <div class="contact-field contact-email">
         <label for="contact-email">Email</label>
         <input id="contact-email" name="email" type="email" autocomplete="email" maxlength="254" required />
       </div>
@@ -26,23 +26,28 @@
 </section>
 
 <style>
-  .contact-form-panel { width: 100%; }
-  .contact-form-panel h2 { margin-bottom: 0.75em; font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -0.035em; }
-  form, .contact-field { display: grid; gap: 0.55rem; }
-  form { gap: 1.15rem; }
-  label { font-size: 0.92rem; font-weight: 700; }
+  .contact-form-panel {
+    width: 100%;
+    border-top: 2px solid var(--section-accent);
+    background: linear-gradient(138deg, #322a36, #251f2a 65%);
+  }
+  form, .contact-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.43rem; min-width: 0; }
+  form { gap: 1.05rem; }
+  label { font-size: 0.86rem; font-weight: 750; }
   input, textarea {
     min-width: 0;
     width: 100%;
-    padding: 0.78em 0.9em;
-    border: 1px solid #71616a;
-    border-radius: 10px;
-    background: #211d23;
+    min-height: 45px;
+    padding: 0.7em 0.85em;
+    border: 1px solid #87727e;
+    border-radius: 7px;
+    background: #191b22;
     color: var(--ink);
     font: inherit;
     line-height: 1.45;
   }
   textarea { resize: vertical; min-height: 8rem; }
+  input:focus, textarea:focus { border-color: var(--section-accent); outline-color: var(--section-accent); outline-offset: 2px; }
   .contact-challenge:empty { display: none; }
   .contact-challenge { min-width: 0; max-width: 100%; }
   button {
@@ -50,19 +55,25 @@
     width: fit-content;
     align-items: center;
     gap: 0.7em;
-    border: 1px solid #eac4b5;
-    border-radius: 10px;
+    min-height: 46px;
+    border: 1px solid var(--section-accent);
+    border-radius: 7px;
     padding: 0.76em 1em;
-    background: #eac4b5;
-    color: #251922;
+    background: var(--section-accent);
+    color: #261c26;
     cursor: pointer;
     font-weight: 800;
   }
   button:hover { background: #f4d6c5; }
   button:disabled { cursor: wait; opacity: 0.68; }
-  .form-status { min-height: 1.6em; color: var(--muted); line-height: 1.5; }
+  .form-status { color: var(--muted); line-height: 1.5; }
+  .form-status:empty { position: absolute; }
   .form-status[data-kind="sent"] { color: var(--teal); }
   .form-status[data-kind="error"] { color: #ffd1c3; }
+  @media (min-width: 950px) {
+    form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    form > :not(.contact-name, .contact-email) { grid-column: 1 / -1; }
+  }
 </style>
 
 <script>

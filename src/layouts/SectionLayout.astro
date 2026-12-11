@@ -10,26 +10,49 @@ interface Props {
   back?: { href: string; label: string };
   description?: string;
   project?: ProjectSlug;
+  accent?: string;
 }
 
-const { title, theme, back = { href: '/', label: 'Board' }, description, project } = Astro.props;
+const { title, theme, back = { href: '/', label: 'Board' }, description, project, accent } = Astro.props;
 const projectsHero = theme === 'projects' && Astro.url.pathname.replace(/\/$/, '') === '/projects';
 const cardArtwork = theme === 'projects' || theme === 'resume' ? undefined : theme;
+const navigation = [
+  { href: '/', label: 'Board' },
+  { href: '/about/', label: 'About' },
+  { href: '/projects/', label: 'Projects' },
+  { href: '/experience/', label: 'Experience' },
+  { href: '/awards/', label: 'Awards' },
+  { href: '/contact/', label: 'Contact' },
+  { href: '/resume/', label: 'Résumé' },
+];
+const current = project ? undefined : `/${theme}/`;
 ---
 
 <BaseLayout title={title} description={description}>
-  <main class:list={['section-page', `section--${theme}`]}>
-    <header class="section-hero" data-pointer-surface="hero" data-projects-hero={projectsHero ? '' : undefined} data-motion-hero={projectsHero ? 'projects' : cardArtwork} data-project-hero={project}>
-      <slot name="art" />
-      {cardArtwork && <TileArtwork kind={cardArtwork} hero />}
-      <div class="section-width section-hero-inner">
+  <div class:list={['section-page', `section--${theme}`]} style={accent ? { '--section-accent': accent } : undefined}>
+    <header class="section-masthead">
+      <div class="section-width section-masthead-inner">
         <a class="back-link" href={back.href}><span aria-hidden="true">←</span> {back.label}</a>
-        <slot name="eyebrow" />
-        <h1>{title}</h1>
+        <nav class="section-nav" aria-label="Portfolio">
+          {navigation.filter(({ href }) => href !== back.href).map(({ href, label }) => (
+            <a href={href} aria-current={href === current ? 'page' : undefined}>{label}</a>
+          ))}
+        </nav>
       </div>
     </header>
-    <div class="section-width section-content">
-      <slot />
-    </div>
-  </main>
+    <main id="main-content" tabindex="-1">
+      <header class="section-hero" data-pointer-surface="hero" data-projects-hero={projectsHero ? '' : undefined} data-motion-hero={projectsHero ? 'projects' : cardArtwork} data-project-hero={project}>
+        <slot name="art" />
+        {cardArtwork && <TileArtwork kind={cardArtwork} hero />}
+        <div class="section-width section-hero-inner">
+          <slot name="eyebrow" />
+          <h1>{title}</h1>
+          <slot name="intro" />
+        </div>
+      </header>
+      <div class="section-width section-content">
+        <slot />
+      </div>
+    </main>
+  </div>
 </BaseLayout>

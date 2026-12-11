@@ -1,6 +1,7 @@
 ---
 import SectionLayout from '../../layouts/SectionLayout.astro';
 import DotDiagram from '../../features/projects/DotDiagram.astro';
+import { diagrams } from '../../features/projects/diagram-shapes';
 import { projects } from '../../content/portfolio';
 
 export function getStaticPaths() {
@@ -8,23 +9,64 @@ export function getStaticPaths() {
 }
 
 const { project } = Astro.props;
+const index = projects.findIndex(({ slug }) => slug === project.slug);
+const previous = projects[index - 1];
+const next = projects[index + 1];
 ---
 
-<SectionLayout title={project.name} theme="projects" project={project.slug} back={{ href: '/projects/', label: 'Projects' }} description={project.summary}>
+<SectionLayout title={project.name} theme="projects" accent={diagrams[project.slug].accent} project={project.slug} back={{ href: '/projects/', label: 'Projects' }} description={project.summary}>
   <DotDiagram slot="art" shape={project.slug} prominent />
-  <p class="section-eyebrow" slot="eyebrow">{project.field} · {project.result}</p>
-  <div class="content-stack">
-    <p class="lead">{project.summary}</p>
-    <section>
-      <h2>My contribution</h2>
-      <p>{project.contribution}</p>
-    </section>
-    <section>
-      <h2>{project.result === 'In progress' ? 'Current work' : 'Result'}</h2>
-      <p>{project.context}</p>
-      {project.links.map(({ label, href }) => (
-        <a class="text-link" href={href}>{label}<span class="arrow-icon" aria-hidden="true"></span></a>
-      ))}
-    </section>
+  <p class="type-label section-eyebrow" slot="eyebrow">{project.field}</p>
+  <div class="folio-layout case-study">
+    <div class="content-stack">
+      <p class="lead">{project.summary}</p>
+      <section>
+        <h2>My contribution</h2>
+        <p>{project.contribution}</p>
+      </section>
+      <section>
+        <h2>{project.result === 'In progress' ? 'Current work' : 'Result'}</h2>
+        <p>{project.context}</p>
+      </section>
+    </div>
+    <aside class="folio-panel case-file" aria-label="Project information">
+      <div>
+        <p class="type-label folio-kicker">{project.result === 'In progress' ? 'Status' : 'Outcome'}</p>
+        <p class="case-result">{project.result}</p>
+      </div>
+      {project.links.length > 0 && <div class="case-links">
+        <h2>Project links</h2>
+        {project.links.map(({ label, href }) => (
+          <a class="text-link" href={href}>{label}<span class="arrow-icon" aria-hidden="true"></span></a>
+        ))}
+      </div>}
+    </aside>
   </div>
+  <nav class="case-navigation" aria-label="Browse projects">
+    {previous && <a class="case-prev" href={`/projects/${previous.slug}/`}>
+      <span class="type-label"><span aria-hidden="true">← </span>Previous project</span><strong>{previous.name}</strong>
+    </a>}
+    {next && <a class="case-next" href={`/projects/${next.slug}/`}>
+      <span class="type-label">Next project<span aria-hidden="true"> →</span></span><strong>{next.name}</strong>
+    </a>}
+  </nav>
 </SectionLayout>
+
+<style>
+  .case-result { margin-top: 0.42rem; font-family: var(--display); font-size: clamp(1.3rem, 2.8vw, 2.15rem); font-weight: 650; line-height: 1.09; letter-spacing: -0.038em; }
+  .case-links { display: grid; gap: 0.65rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  .case-links h2 { margin-bottom: 0.25rem; }
+  .case-navigation {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: clamp(40px, 7vw, 98px);
+    padding-top: clamp(18px, 2.6vw, 38px);
+    border-top: 1px solid var(--line);
+  }
+  .case-navigation a { display: grid; align-content: start; gap: 0.34rem; padding: clamp(12px, 2vw, 23px); border: 1px solid var(--line); border-radius: 11px; }
+  .case-navigation a:hover { border-color: var(--section-accent); }
+  .case-next { grid-column: 2; text-align: right; }
+  .case-navigation .type-label { color: var(--section-accent); }
+  .case-navigation strong { font-family: var(--display); font-size: clamp(1rem, 2.2vw, 1.5rem); line-height: 1.1; }
+</style>

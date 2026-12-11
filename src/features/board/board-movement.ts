@@ -32,7 +32,13 @@ class PortfolioBoard extends HTMLElement {
     this.#lifetime = lifetime;
     const options = { signal: lifetime.signal };
     const tiles = Array.from(this.querySelectorAll<HTMLElement>('[data-tile]'));
+    const reset = this.closest('nav')?.querySelector<HTMLButtonElement>('[data-board-reset]');
     const position = () => { for (const tile of tiles) this.#applyOffset(tile); };
+    const updateReset = () => reset?.setAttribute('aria-disabled', String(Object.keys(this.#offsets).length === 0));
+    const save = () => {
+      this.#save();
+      updateReset();
+    };
     let drag: Drag | undefined;
     let suppressClickOn: HTMLElement | undefined;
 
@@ -77,7 +83,7 @@ class PortfolioBoard extends HTMLElement {
           delete this.#offsets[tile.dataset.tile ?? ''];
           this.#applyOffset(tile);
         }
-        this.#save();
+        save();
       }, options);
     }
 
@@ -100,12 +106,24 @@ class PortfolioBoard extends HTMLElement {
       if (drag.moved) {
         delete drag.tile.dataset.dragging;
         suppressClickOn = drag.tile;
-        this.#save();
+        save();
       }
       drag = undefined;
     };
     window.addEventListener('pointerup', endDrag, options);
     window.addEventListener('pointercancel', endDrag, options);
+
+    if (reset) {
+      reset.hidden = false;
+      updateReset();
+      reset.addEventListener('click', () => {
+        if (drag?.moved || !Object.keys(this.#offsets).length) return;
+        this.#offsets = {};
+        this.#layer = 0;
+        position();
+        save();
+      }, options);
+    }
 
     this.dataset.dragReady = '';
     position();

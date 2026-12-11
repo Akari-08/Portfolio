@@ -1,6 +1,8 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import '@fontsource-variable/manrope';
+import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource/ibm-plex-mono/latin-500.css';
 import '../styles/global.css';
 import '../styles/tile-art.css';
 import '../styles/pointer-scenes.css';
@@ -20,11 +22,12 @@ const { title, description = 'Engineering, software, and selected work by Ahmad 
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#131416" />
+    <meta name="theme-color" content="#14191c" />
     <title>{title ? `${title} · ${profile.name}` : profile.name}</title>
     <ClientRouter fallback="swap" />
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <slot />
     <script>
       import '../features/transitions/tile-transition';

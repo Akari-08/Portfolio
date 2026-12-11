@@ -121,7 +121,8 @@ function createFlight(kind: Kind, reverse: boolean, source: HTMLElement, project
     label.textContent = title.textContent;
     Object.assign(label.style, {
       position: 'absolute', top: '0', left: '0', color: style.color, font: style.font,
-      letterSpacing: style.letterSpacing, lineHeight: style.lineHeight, whiteSpace: 'nowrap',
+      letterSpacing: style.letterSpacing, lineHeight: style.lineHeight, whiteSpace: style.whiteSpace,
+      overflowWrap: style.overflowWrap, textWrap: style.textWrap,
     });
     gsap.set(label, box(title.getBoundingClientRect()));
     overlay.append(label);

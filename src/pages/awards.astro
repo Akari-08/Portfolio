@@ -5,20 +5,23 @@ import { projectBySlug } from '../content/portfolio';
 ---
 
 <SectionLayout title="Awards" theme="awards" description="Ahmad Abrar’s competition results, awards, and commendations.">
+  <p class="section-intro" slot="intro">Competition results and recognition for technical work and community service.</p>
   <div class="award-groups">
     {awardGroups.map(({ title, awards }) => (
       <section class="award-group">
-        <h2>{title}</h2>
+        <header class="award-index">
+          <h2>{title}</h2>
+        </header>
         <ul>
           {awards.map(({ name, year, result, detail, medal, project }) => {
             const entry = project && projectBySlug(project);
-            return <li data-medal={medal} data-pointer-surface="award">
+            return <li class="award-entry" data-medal={medal} data-pointer-surface="award">
               <div class="award-heading">
                 <h3>{name}</h3>
-                {year && <span>{year}</span>}
+                <p class="award-result">{medal && <span class="medal-chip" aria-hidden="true"></span>}{result}</p>
               </div>
-              <p class="award-result">{medal && <span class="medal-chip" aria-hidden="true"></span>}{result}</p>
-              <p>{detail}</p>
+              {year && <span class="award-date type-label">{year}</span>}
+              <p class="award-detail">{detail}</p>
               {entry && <a class="text-link award-project" href={`/projects/${entry.slug}/`}>{entry.name}<span class="arrow-icon" aria-hidden="true"></span></a>}
             </li>;
           })}
@@ -29,32 +32,54 @@ import { projectBySlug } from '../content/portfolio';
 </SectionLayout>
 
 <style>
-  .award-groups { display: grid; gap: clamp(42px, 7vw, 82px); }
-  .award-group h2 { margin-bottom: 0.7em; font-size: clamp(1.35rem, 3vw, 2.15rem); letter-spacing: -0.035em; }
-  .award-group ul { padding: 0; list-style: none; }
-  .award-group li { padding: 20px 0; border-top: 1px solid #dec29538; }
-  .award-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 1rem; justify-content: space-between; }
-  .award-heading h3 { font-size: clamp(1.03rem, 1.55vw, 1.3rem); }
-  .award-heading span { font-size: 0.92rem; color: var(--muted); }
-  .award-group p { margin-top: 0.34em; color: var(--muted); line-height: 1.55; }
+  .award-groups { display: grid; gap: clamp(38px, 6.5vw, 95px); }
+  .award-group { display: grid; grid-template-columns: minmax(0, 0.65fr) minmax(0, 1.7fr); gap: clamp(14px, 5vw, 75px); }
+  .award-index { border-top: 1px solid var(--line); padding-top: 1rem; }
+  .award-index h2 { max-width: 15ch; }
+  .award-group ul { display: grid; gap: 8px; padding: 0; list-style: none; }
+  .award-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.56rem 1rem;
+    padding: clamp(15px, 2.1vw, 26px);
+    border: 1px solid var(--line);
+    border-inline-start: 2px solid color-mix(in srgb, var(--medal-mid, var(--brass)), transparent 38%);
+    border-radius: 9px;
+    background-color: color-mix(in srgb, var(--medal-mid, var(--brass)) 5%, var(--panel));
+  }
+  .award-heading { display: grid; gap: 0.29rem; }
+  .award-date, .award-detail { color: var(--muted); }
+  .award-date { text-align: right; }
+  .award-detail { grid-column: 1 / -1; max-width: 68ch; line-height: 1.58; }
   [data-medal="gold"] { --medal-light: #f8ddb0; --medal-mid: #cc9a58; --medal-dark: #765136; }
   [data-medal="silver"] { --medal-light: #e0eef8; --medal-mid: #a9bfce; --medal-dark: #596779; }
   [data-medal="bronze"] { --medal-light: #f5c6ae; --medal-mid: #ca8768; --medal-dark: #7e4d40; }
-  .award-group .award-result {
+  .award-result {
     display: flex;
-    align-items: center;
-    gap: 0.56em;
+    align-items: baseline;
+    gap: 0.55em;
     color: var(--medal-light, var(--section-accent));
-    font-weight: 700;
+    font-size: 0.91rem;
+    font-weight: 735;
   }
   .medal-chip {
-    width: 0.81em;
-    height: 0.81em;
+    align-self: center;
+    width: 0.76em;
+    height: 0.76em;
     flex: none;
     border-radius: 50%;
     border: 1px solid var(--medal-light);
     background: radial-gradient(circle at 29% 24%, var(--medal-light), var(--medal-mid) 46%, var(--medal-dark) 82%);
-    box-shadow: inset 0 0 0 1px #fff2, 0 0 0.46em color-mix(in srgb, var(--medal-mid), transparent 64%);
+    box-shadow: inset 0 0 0 1px #fff2, 0 0 0.42em color-mix(in srgb, var(--medal-mid), transparent 64%);
   }
-  .award-project { margin-top: 0.7em; font-size: 0.94rem; }
+  .award-project { grid-column: 1 / -1; font-size: 0.9rem; }
+  @media (max-width: 740px) {
+    .award-group { grid-template-columns: minmax(0, 1fr); }
+    .award-index h2 { max-width: none; }
+  }
+  @media (max-width: 470px) {
+    .award-entry { grid-template-columns: minmax(0, 1fr); }
+    .award-date { grid-row: 1; text-align: left; }
+  }
 </style>
